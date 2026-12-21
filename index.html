@@ -64,6 +64,16 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 .chat-form{display:flex;align-items:flex-end;gap:8px;margin-top:9px}
 .chat-input{flex:1;min-width:0;padding:10px 11px;border:1px solid #68877e;border-radius:9px;background:#141c1d;color:white;font:inherit;font-size:16px;resize:vertical;min-height:44px;max-height:105px}
 .chat-send{width:auto;flex-shrink:0;margin:0;padding:11px 14px;background:#82b6a0;border-color:#82b6a0;color:#11261d;font-weight:bold;min-height:44px}
+.auction-card{margin:14px 0;padding:16px;border-radius:14px;border:1px solid #9b8151;background:#28231d;text-align:left}
+.auction-card h3{font-size:19px;margin:0 0 10px;color:#f1dca5}
+.auction-phase{font-size:13px;font-weight:bold;color:#e6c784}
+.auction-amount{font-size:34px;font-weight:bold;color:#ffe5a8;letter-spacing:.3px;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.auction-leader{font-size:14px;color:#e7d6ae;margin:4px 0 12px}
+.auction-bids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.auction-bids button{margin:0;padding:13px 4px;min-height:54px;font-size:13px;background:#c4a062;color:#21190c;font-weight:bold;white-space:pre-line;line-height:1.4}
+.auction-card .auction-close{border-color:#ab6451;background:#3c2a24;color:#f5d5c8}
+.auction-card .auction-open{background:#b99a59;color:#111;font-weight:bold}
+.auction-card .auction-note{font-size:12px;color:#c7c0b4;line-height:1.5}
 .chat-empty{font-size:13px;color:#aab9b5;text-align:center;margin:auto 0}
 
 
@@ -124,7 +134,8 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <p id="lobbyState" class="muted"></p>
 </div>
 <div id="productPanel" hidden aria-live="polite"></div>
-<button id="advanceLot" hidden disabled>次の商品（テスト用）</button>
+<div id="onlineAuctionPanel" hidden></div>
+
 <div id="rolePanel" hidden aria-live="polite"></div>
 <div id="appraisalPanel" hidden aria-live="polite"></div>
 <section id="onlineChatPanel" class="team-chat" hidden>
@@ -160,7 +171,8 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 </select>
 <button id="practiceShuffle" class="primary">編成・出品順をシャッフル</button>
 <div id="practiceProduct" aria-live="polite"></div>
-<button id="practiceNext">次の商品</button>
+<div id="practiceAuctionPanel"></div>
+<button id="practiceNext">練習用：時間を10秒進める</button>
 <label for="practiceView">確認するプレイヤー</label>
 <select id="practiceView"></select>
 <div id="practiceRole"></div>
@@ -184,7 +196,7 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 
 <div id="status" role="status">● サーバー接続中...</div>
 <p id="message" role="alert"></p>
-<div class="version">Version 0.0.9</div>
+<div class="version">Version 0.2.0</div>
 </main>
 
 <script type="module">
@@ -192,14 +204,15 @@ const $ = id => document.getElementById(id);
 let db, uid, api, online=false, busy=false, mode="create";
 let currentCode="", room=null, unsubscribe=null;
 const capacities=[4,5,6,7,8,9,10];
-const lobbyPath="lobbiesV7/";
-const sessionKey="liarAuction.room.v7";
-const activePath="activeRoomsV7/";
-const claimsPath="appraisalsV7/";
-const chatPath="teamChatsV7/";
+const lobbyPath="lobbiesV9/";
+const sessionKey="liarAuction.room.v9";
+const activePath="activeRoomsV9/";
+const claimsPath="appraisalsV9/";
+const chatPath="teamChatsV9/";
+const auctionPath="auctionsV9/";
 const CHAT_MAX=180;
 const CHAT_WINDOW=60;
-const LOT_COUNT=10;
+
 const HINTS=[
  ["material","素材"],["age","製造年代"],["rarity","希少性"],
  ["condition","保存状態"],["authenticity","真贋"],["provenance","来歴"]
@@ -226,17 +239,17 @@ function randomInt(max){
   do{crypto.getRandomValues(values)}while(values[0]>=limit);
   return values[0]%max;
 }
-function makeDeck(){
+function makeDeck(n){
   const ids=Object.keys(PRODUCT_CATALOG);
   for(let i=ids.length-1;i>0;i--){
     const j=randomInt(i+1);
     [ids[i],ids[j]]=[ids[j],ids[i]];
   }
-  return Object.fromEntries(ids.slice(0,LOT_COUNT).map((id,i)=>["l"+i,id]));
+  return Object.fromEntries(ids.slice(0,Math.floor(n/2)*5).map((id,i)=>["l"+i,id]));
 }
 function lotIndex(session){
   const key=session?.currentLot;
-  return typeof key==="string"&&/^l[0-9]$/.test(key)?Number(key.slice(1)):-1;
+  return typeof key==="string"&&/^l([0-9]|1[0-9]|2[0-4])$/.test(key)?Number(key.slice(1)):-1;
 }
 function newMatchId(){
   return Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,"0")).join("");
@@ -248,7 +261,7 @@ function makeSession(slotKeys,n){
     const j=randomInt(i+1);
     [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
   }
-  const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot])),lots:makeDeck(),currentLot:"l0",matchId:newMatchId()};
+  const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot])),lots:makeDeck(n),currentLot:"l0",matchId:newMatchId()};
   if(n%2)result.extraTeam=randomInt(Math.floor(n/2));
   return result;
 }
@@ -281,7 +294,7 @@ function renderProductPanel(container,session){
   const item=currentProduct(session);
   if(!item){addText(container,"p","商品データを取得できません。","note");return}
   const card=document.createElement("div");card.className="product-card";container.append(card);
-  addText(card,"div","LOT "+String(lotIndex(session)+1).padStart(2,"0")+" / "+LOT_COUNT,"product-lot");
+  addText(card,"div","LOT "+String(lotIndex(session)+1).padStart(2,"0")+" / "+lotCount(session),"product-lot");
   const visual=addText(card,"div",item.icon,"product-visual");visual.setAttribute("aria-hidden","true");
   addText(card,"h3",item.title);
   addText(card,"div",item.category,"product-category");
@@ -357,10 +370,10 @@ function practiceAppraise(){
   const key=practiceRoom.session.currentLot+"/"+slot;
   const claim=practiceClaims[key]||{},results=Object.fromEntries(selectedFields(claim).map(f=>[f,PRACTICE_HINTS[f]]));
   renderAppraisal($("practiceAppraisal"),me,claim,results,{
-    practice:true,disabled:false,loading:false,
+    practice:true,disabled:!appraisalAllowed(practiceAuction(),practiceClock()),loading:false,
     onShare:(key,value)=>fillChatDraft("practice",key,value),
     onChoose:field=>{
-      if(!me||me.role!=="appraiser")return;
+      if(!me||me.role!=="appraiser"||!appraisalAllowed(practiceAuction(),practiceClock()))return;
       const next=addClaim(practiceClaims[key],field,me.hints);
       if(next){practiceClaims[key]=next;practiceAppraise()}
     }
@@ -380,7 +393,7 @@ function isCurrentHint(ctx,view){
 function paintOnlineHint(ctx,view){
   if(!isCurrentHint(ctx,view))return;
   renderAppraisal($("appraisalPanel"),ctx.me,view.claim,view.results,{
-    loading:view.loading,disabled:!online||!!view.error||!view.loaded,
+    loading:view.loading,disabled:!online||!!view.error||!view.loaded||!appraisalAllowed(onlineAuction(),clock()),
     offline:!online,error:!online?"接続待ちです。":view.error,
     onChoose:field=>syncOnlineHint(ctx,field),
     onShare:(key,value)=>{if(isCurrentHint(ctx,view))fillChatDraft("online",key,value)},
@@ -403,7 +416,7 @@ function renderOnlineAppraisal(){
 async function syncOnlineHint(ctx,field=null){
   const view=onlineHint;
   if(!view||!isCurrentHint(ctx,view)||!online||view.loading)return;
-  if(field!==null&&!addClaim(view.claim,field,ctx.me.hints))return;
+  if(field!==null&&(!appraisalAllowed(onlineAuction(),clock())||!addClaim(view.claim,field,ctx.me.hints)))return;
   view.loading=true;view.error="";paintOnlineHint(ctx,view);
   try{
     // The pointer contains only a validated room code and the caller's slot.
@@ -611,12 +624,212 @@ async function sendOnlineChat(){
     if(currentChat(ctx,view)){view.pending=false;paintChatStatus(ctx,view)}
   }
 }
+// One auction state per match/lot; all amounts are fictional in-game points.
+// STEP10: bounded auction state. Prices and budgets are fictional game points.
+const CASH_START=5000, BID_LIMIT=2500, MAX_ITEMS=3;
+const REVEAL_MS=10000, APPRAISE_MS=60000, BID_MS=120000, EXTEND_MS=20000, RESULT_MS=4000;
+let serverOffset=0,practiceOffset=0;
+const clock=()=>Date.now()+serverOffset;
+const practiceClock=()=>Date.now()+practiceOffset;
+const lotCount=s=>Object.keys(s?.lots||{}).length;
+const position=(r,slot)=>Object.keys(r.session.order).find(k=>r.session.order[k]===slot);
+function deadline(a){return Math.max(a.startedAt+REVEAL_MS+BID_MS,a.lastBidAt+EXTEND_MS)}
+function capConflict(a){return Array.from({length:5},(_,t)=>a["b"+t]).filter(x=>x===BID_LIMIT).length>=2}
+function updateDerived(r,a){
+  const roles=decodeRoles(r),cap=capConflict(a);
+  for(let t=0;t<5;t++){
+    const group=roles.filter(x=>x.team===t&&x.role==="appraiser");
+    const passed=group.length>0&&group.every(x=>a[position(r,x.slot)]===1);
+    a["e"+t]=Number(t<Math.floor(r.maxPlayers/2)&&a["c"+t]>=100&&a["n"+t]<MAX_ITEMS&&!passed&&!(cap&&a["b"+t]===BID_LIMIT));
+  }
+  a.top=Math.max(0,...Array.from({length:5},(_,t)=>a["e"+t]?a["b"+t]:0));
+  a.active=Array.from({length:5},(_,t)=>a["e"+t]).reduce((x,y)=>x+y,0);
+  return a;
+}
+function initAuction(r,prev,start,stamp=start){
+  const a={phase:"open",op:"init",actor:-1,prev:r.session.currentLot==="l0"?"-":"l"+(lotIndex(r.session)-1),startedAt:stamp,lastBidAt:0,closedAt:0,winner:-1,top:0,active:0};
+  for(let t=0;t<5;t++){
+    a["b"+t]=0;a["c"+t]=prev?prev["c"+t]-(prev.winner===t?prev.top:0):CASH_START;
+    a["n"+t]=prev?prev["n"+t]+Number(prev.winner===t):0;a["e"+t]=0;
+  }
+  for(let p=0;p<10;p++)a["p"+p]=0;
+  return updateDerived(r,a);
+}
+function settled(a,t){return {cash:a["c"+t]-(a.phase==="closed"&&a.winner===t?a.top:0),count:a["n"+t]+Number(a.phase==="closed"&&a.winner===t)}}
+function leadingTeam(a){return a.top>0?Array.from({length:5},(_,t)=>t).find(t=>a["e"+t]&&a["b"+t]===a.top)??-1:-1}
+function canClose(a,now){return a?.phase==="open"&&(now>=deadline(a)||a.active===0||(a.active===1&&a.top>0))}
+function transitionAuction(r,a,action,slot,now,step,stamp=now){
+  if(!a||a.phase!=="open")return;
+  const me=decodeRoles(r).find(x=>x.slot===slot);
+  if(action==="close"){
+    if(!canClose(a,now))return;
+    return {...a,phase:"closed",op:"close",actor:-1,closedAt:stamp,winner:leadingTeam(a)};
+  }
+  if(!me||now>=deadline(a)||canClose(a,now))return;
+  const t=me.team, p=position(r,slot);
+  if(action==="pass"){
+    if(me.role!=="appraiser"||a[p]||!a["e"+t])return;
+    return updateDerived(r,{...a,op:"pass",actor:Number(p.slice(1)),[p]:1});
+  }
+  if(now<a.startedAt+REVEAL_MS||me.role!=="bidder"||!a["e"+t]||a["n"+t]>=MAX_ITEMS)return;
+  let price;
+  if(action==="cap"){
+    if(a.top!==BID_LIMIT||a["b"+t]===BID_LIMIT)return;
+    price=BID_LIMIT;
+  }else{
+    if(action!=="bid"||!Number.isInteger(step)||step<100||step>1000||leadingTeam(a)===t)return;
+    price=a.top+step;
+  }
+  if(price>BID_LIMIT||price>a["c"+t]||price<=a["b"+t])return;
+  return updateDerived(r,{...a,op:"bid",actor:t,["b"+t]:price,lastBidAt:stamp});
+}
+const fmt=n=>Number(n).toLocaleString("ja-JP")+" pt";
+function seconds(ms){return Math.max(0,Math.ceil(ms/1000))}
+function auctionButton(parent,label,cls,fn,disabled=false){
+  const b=addText(parent,"button",label,cls);b.type="button";b.disabled=disabled;b.onclick=fn;return b;
+}
+const timers={online:null,practice:null},bidDraft={online:"100",practice:"100"};
+function updateAuctionClock(prefix,a,now){
+  const el=timers[prefix];if(!el||!a)return;
+  if(a.phase==="closed"){el.textContent="次の商品まで "+seconds(a.closedAt+RESULT_MS-now)+"秒";return}
+  el.textContent="鑑定 残り"+seconds(a.startedAt+APPRAISE_MS-now)+"秒 ／ "+(now<a.startedAt+REVEAL_MS?"入札開始まで "+seconds(a.startedAt+REVEAL_MS-now)+"秒":"入札 残り"+seconds(deadline(a)-now)+"秒");
+}
+function renderTimedAuction(prefix,r,slot,a,opts){
+  const container=$(prefix+"AuctionPanel");container.replaceChildren();
+  const card=document.createElement("section");card.className="auction-card";container.append(card);
+  const me=decodeRoles(r).find(x=>x.slot===slot), now=opts.now;
+  addText(card,"h3","オークション");
+  if(!a){addText(card,"p","商品の準備中…","auction-note");return}
+  const t=me?.team, wallet=me?settled(a,t):null;
+  if(wallet)addText(card,"div","所持金 "+fmt(wallet.cash)+" ｜ 落札 "+wallet.count+" / 3品","auction-phase");
+  if(wallet&&wallet.count){
+    const items=Object.entries(opts.history||{}).filter(([,v])=>v.phase==="closed"&&v.winner===t);
+    const list=addText(card,"details","","auction-note");
+    addText(list,"summary","落札した商品を確認（"+wallet.count+"品）");
+    for(const [key,v] of items){
+      addText(list,"p",(PRODUCT_CATALOG[r.session.lots[key]]?.title||key)+" ／ "+fmt(v.top));
+    }
+  }
+  const phase=a.phase==="closed"?"入札終了":now<a.startedAt+REVEAL_MS?"商品確認中":"入札受付中";
+  addText(card,"div",phase,"auction-phase");
+  timers[prefix]=addText(card,"p","","auction-note");updateAuctionClock(prefix,a,now);
+  addText(card,"div",fmt(a.top),"auction-amount");
+  const leader=leadingTeam(a);
+  addText(card,"div",a.phase==="closed"?(a.winner<0?"見送り・落札なし":teamLabel(a.winner)+" が "+fmt(a.top)+" で落札"):(leader<0?"有効な入札なし":"現在の最高入札： "+teamLabel(leader)),"auction-leader");
+  if(capConflict(a))addText(card,"p","2,500ptが競合しました。上限価格で入札したチームは落札対象外です。","auction-note");
+  for(let i=0;i<Math.floor(r.maxPlayers/2);i++){
+    const row=document.createElement("div");row.className="card";card.append(row);
+    addText(row,"span",teamLabel(i));addText(row,"span",!a["e"+i]?"対象外":a["b"+i]>0?fmt(a["b"+i]):"未入札");
+  }
+  if(a.phase==="closed"){if(opts.last)addText(card,"p","全商品の入札が終了しました。商品価値の公開・勝利判定はSTEP11で追加します。","auction-note");return}
+  const ready=!opts.disabled&&now<deadline(a)&&!canClose(a,now);
+  if(!me)return;
+  if(!a["e"+t]){addText(card,"p","あなたのチームは今回は落札できません。","auction-note");return}
+  if(me.role==="appraiser"){
+    const p=position(r,slot);
+    auctionButton(card,a[p]?"見送り済み":"この商品を見送る","auction-close",()=>opts.onAction("pass"),!ready||!!a[p]);
+    addText(card,"p",me.hints===1?"鑑定者2人ともが見送るとチームが辞退します。":"見送りすると、この商品は落札できません。","auction-note");
+  }else if(now>=a.startedAt+REVEAL_MS){
+    if(leader!==t&&a.top<BID_LIMIT){
+      const label=addText(card,"label","加算額（100〜1,000pt）","auction-note");
+      const field=document.createElement("input");field.type="number";field.min="100";field.max="1000";field.step="1";field.inputMode="numeric";field.value=bidDraft[prefix];card.append(field);
+      field.oninput=()=>{bidDraft[prefix]=field.value;button.textContent="入札する "+fmt(a.top+Number(field.value))};
+      const button=auctionButton(card,"入札する "+fmt(a.top+Number(field.value)),"auction-open",()=>opts.onAction("bid",Number(field.value)),!ready||a.top+100>Math.min(wallet.cash,BID_LIMIT));
+    }
+    if(a.top===BID_LIMIT&&a["b"+t]!==BID_LIMIT)auctionButton(card,"2,500ptで同額入札（競合すると除外）","auction-open",()=>opts.onAction("cap"),!ready||wallet.cash<BID_LIMIT);
+    if(leader===t)addText(card,"p","あなたのチームが最高入札中です。","auction-note");
+  }
+}
+let practiceAuctions={},practiceRenderedPhase="";
+function practiceAuction(){return practiceRoom?practiceAuctions[practiceRoom.session.currentLot]||null:null}
+function practiceInit(){
+  const i=lotIndex(practiceRoom.session),lot=practiceRoom.session.currentLot;
+  if(!practiceAuctions[lot])practiceAuctions[lot]=initAuction(practiceRoom,i?practiceAuctions["l"+(i-1)]:null,practiceClock());
+}
+function practiceAction(kind,step){
+  const a=practiceAuction(),now=practiceClock(),next=transitionAuction(practiceRoom,a,kind,$("practiceView").value,now,step);
+  if(next){practiceAuctions[practiceRoom.session.currentLot]=next;practiceRender()}
+  else if(kind==="bid"||kind==="cap")alert("100〜1,000ptの範囲・所持金・上限額を確認してください。");
+}
+function renderPracticeAuction(){
+  if(!practiceRoom)return;
+  practiceInit();const a=practiceAuction(),now=practiceClock();
+  practiceRenderedPhase=a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS);
+  renderTimedAuction("practice",practiceRoom,$("practiceView").value,a,{now,history:practiceAuctions,disabled:false,last:lotIndex(practiceRoom.session)===lotCount(practiceRoom.session)-1,onAction:practiceAction});
+}
+function practiceTick(){
+  if(!practiceRoom)return;const a=practiceAuction(),now=practiceClock();if(!a)return;
+  if(canClose(a,now)){practiceAction("close");return}
+  if(a.phase==="closed"&&now>=a.closedAt+RESULT_MS&&lotIndex(practiceRoom.session)<lotCount(practiceRoom.session)-1){
+    practiceRoom.session.currentLot="l"+(lotIndex(practiceRoom.session)+1);practiceRender();return;
+  }
+  if(practiceRenderedPhase!==a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS))practiceRender();
+  updateAuctionClock("practice",a,now);
+}
+let auctionView=null,auctionUnsubscribe=null,auctionRenderedPhase="",auctionRetryAt=0;
+function onlineAuctionContext(){
+  if(!room||room.session?.state!=="started"||!mine(room))return null;
+  const match=room.session.matchId,lot=room.session.currentLot,base=auctionPath+currentCode+"/"+match;
+  return {matchKey:currentCode+"/"+match,key:currentCode+"/"+match+"/"+lot,base,path:base+"/"+lot,lot,slot:mine(room)[0]};
+}
+function clearOnlineAuction(){
+  if(auctionUnsubscribe){auctionUnsubscribe();auctionUnsubscribe=null}
+  auctionView=null;$("onlineAuctionPanel").hidden=true;$("onlineAuctionPanel").replaceChildren();
+}
+function onlineAuction(){
+  const c=onlineAuctionContext();return c&&auctionView?.matchKey===c.matchKey?auctionView.history[c.lot]||null:null;
+}
+function appraisalAllowed(a,now){return !!a&&a.phase==="open"&&now<a.startedAt+APPRAISE_MS}
+function paintOnlineAuction(){
+  const ctx=onlineAuctionContext();if(!ctx||!auctionView||ctx.matchKey!==auctionView.matchKey)return;
+  const a=onlineAuction(),now=clock();$("onlineAuctionPanel").hidden=false;
+  auctionRenderedPhase=a?a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS):"";
+  renderTimedAuction("online",room,ctx.slot,a,{now,history:auctionView.history,disabled:busy||!online||!auctionView.loaded,last:lotIndex(room.session)===lotCount(room.session)-1,onAction:(kind,step)=>changeOnlineAuction(kind,ctx,step,a)});
+}
+function updateOnlineAuction(){
+  const ctx=onlineAuctionContext();if(!ctx){clearOnlineAuction();return}
+  if(auctionView?.matchKey===ctx.matchKey){paintOnlineAuction();return}
+  clearOnlineAuction();const view={matchKey:ctx.matchKey,history:{},loaded:false};auctionView=view;paintOnlineAuction();
+  auctionUnsubscribe=api.onValue(api.ref(db,ctx.base),snap=>{
+    if(auctionView!==view)return;view.history=snap.val()||{};view.loaded=true;paintOnlineAuction();renderOnlineAppraisal();
+  },err=>{if(auctionView===view){view.loaded=false;console.error(err);message("入札状況を取得できません。ルールを確認してください。")}});
+}
+function changeOnlineAuction(kind,ctx,step,expected){
+  return action(async()=>{
+    if(onlineAuctionContext()?.key!==ctx.key||!auctionView?.loaded)return;
+    const captured=room,i=lotIndex(captured.session),prev=i?auctionView.history["l"+(i-1)]:null;
+    if(kind==="init"&&i>0&&prev?.phase!=="closed")return;
+    const result=await api.runTransaction(api.ref(db,ctx.path),old=>{
+      const now=clock();
+      if(kind==="init")return old===null?initAuction(captured,prev,now,api.serverTimestamp()):undefined;
+      if((kind==="bid"||kind==="cap")&&(!old||old.top!==expected?.top||old["b"+decodeRoles(captured).find(x=>x.slot===ctx.slot)?.team]!==expected?.["b"+decodeRoles(captured).find(x=>x.slot===ctx.slot)?.team]))return;
+      return transitionAuction(captured,old,kind,ctx.slot,now,step,api.serverTimestamp());
+    },{applyLocally:false});
+    if(!result.committed&&(kind==="bid"||kind==="cap"||kind==="pass"))throw Error("入札が更新されたか、所持金・金額・時間の制限に達しています。再確認してください。");
+  });
+}
+function onlineTick(){
+  const ctx=onlineAuctionContext(),a=onlineAuction(),now=clock();
+  if(!ctx||!auctionView?.loaded)return;
+  if(a){
+    const phase=a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS);
+    if(auctionRenderedPhase!==phase){paintOnlineAuction();renderOnlineAppraisal()}
+    updateAuctionClock("online",a,now);
+  }
+  if(!online||busy||!uid||now<auctionRetryAt)return;
+  if(!a){auctionRetryAt=now+1000;changeOnlineAuction("init",ctx);return}
+  if(canClose(a,now)){auctionRetryAt=now+1000;changeOnlineAuction("close",ctx);return}
+  if(a.phase==="closed"&&now>=a.closedAt+RESULT_MS&&lotIndex(room.session)<lotCount(room.session)-1){
+    auctionRetryAt=now+1000;const next="l"+(lotIndex(room.session)+1);
+    action(async()=>{await api.runTransaction(api.ref(db,lobbyPath+currentCode+"/session/currentLot"),old=>old===ctx.lot?next:undefined,{applyLocally:false})});
+  }
+}
 let practiceRoom=null;
 function practiceRender(){
   if(!practiceRoom)return;
   renderProductPanel($("practiceProduct"),practiceRoom.session);
-  $("practiceNext").disabled=lotIndex(practiceRoom.session)>=LOT_COUNT-1;
-  $("practiceNext").textContent=$("practiceNext").disabled?"全"+LOT_COUNT+"商品確認完了":"次の商品";
+  renderPracticeAuction();
+  $("practiceNext").disabled=practiceAuction()?.phase==="closed"&&lotIndex(practiceRoom.session)===lotCount(practiceRoom.session)-1;
   renderRolePanel($("practiceRole"),practiceRoom,$("practiceView").value);
   practiceAppraise();renderPracticeChat();
   const all=$("practiceAll");all.replaceChildren();
@@ -633,7 +846,7 @@ function practiceShuffle(){
   if(!capacities.includes(n))return;
   const slots=Object.fromEntries(Array.from({length:n},(_,i)=>["s"+i,{uid:"demo"+i,name:i===0?"自分":"練習プレイヤー"+i}]));
   practiceRoom={maxPlayers:n,slots,session:makeSession(Object.keys(slots),n)};
-  practiceClaims={};practiceChats={};resetChatChannel("practice");
+  practiceClaims={};practiceChats={};practiceAuctions={};practiceOffset=0;resetChatChannel("practice");
   const select=$("practiceView"), previous=select.value;
   select.replaceChildren();
   for(const [slot,player] of Object.entries(slots)){
@@ -673,13 +886,12 @@ function updateButtons(){
   $("back").disabled=busy;
   $("start").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="waiting"&&members(room).length===room.maxPlayers);
   $("reset").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started");
-  $("advanceLot").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started"&&lotIndex(room.session)<LOT_COUNT-1);
-  $("advanceLot").textContent=room?.session?.state==="started"&&lotIndex(room.session)>=LOT_COUNT-1?"全商品確認完了":"次の商品（テスト用）";
+  paintOnlineAuction();
   $("leave").disabled=!ready;
 }
 function endRoom(text=""){
   if(unsubscribe){unsubscribe();unsubscribe=null}
-  clearOnlineChat();room=null;currentCode="";onlineHint=null;save(sessionKey,"");show("home");message(text);updateButtons();
+  clearOnlineChat();clearOnlineAuction();room=null;currentCode="";onlineHint=null;save(sessionKey,"");show("home");message(text);updateButtons();
 }
 function renderLobby(){
   const host=room.hostUid===uid;
@@ -688,11 +900,10 @@ function renderLobby(){
   $("waitingContent").hidden=started;
   $("rolePanel").hidden=!started;
   $("productPanel").hidden=!started;
-  $("advanceLot").hidden=!started||!host;
   if(started){
     renderProductPanel($("productPanel"),room.session);
     renderRolePanel($("rolePanel"),room,mine(room)?.[0]);
-    addText($("rolePanel"),"p","商品は全員共通です。入札機能は今後実装します。","note");
+    addText($("rolePanel"),"p","商品は全員共通です。鑑定者と相談して入札しましょう。","note");
     if(!full)addText($("rolePanel"),"p","退出した参加者がいます。ホストは待機に戻して再編成できます。","note");
   }
   $("roomCode").textContent=currentCode;
@@ -712,7 +923,7 @@ function renderLobby(){
   $("start").hidden=!host||started;
   $("reset").hidden=!host||!started;
   $("leave").textContent=host?"ルームを閉じる":"ルームから退出";
-  updateButtons();renderOnlineAppraisal();updateOnlineChat();
+  updateButtons();renderOnlineAppraisal();updateOnlineChat();updateOnlineAuction();
 }
 function enterRoom(code){
   if(unsubscribe)unsubscribe();
@@ -771,7 +982,7 @@ $("capacity").onchange=updateCapacityPlan;
 $("openCreate").onclick=()=>showSetup("create");
 $("openJoin").onclick=()=>showSetup("join");
 $("back").onclick=()=>{show("home");message()};
-$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。1試合10商品（試作設定）の説明を自動表示します。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。\nチーム専用チャットで情報を共有。全体チャットでは参加者全員と会話できます。\n最後に商品の合計価値が最も高いチームが勝利。");
+$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。1試合10〜25商品。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。初期所持金5000pt、3品まで落札。公開10秒後に入札開始、鑑定60秒、入札120秒。上限2500pt。100〜1000pt加算、終盤の入札で残り20秒に延長。\nチーム専用チャットで情報を共有。全体チャットでは参加者全員と会話できます。\n最後に商品の合計価値が最も高いチームが勝利。");
 $("practice").onclick=()=>{message();show("practiceScreen");practiceShuffle()};
 $("practiceCapacity").onchange=practiceShuffle;
 $("practiceShuffle").onclick=practiceShuffle;
@@ -782,12 +993,8 @@ for(const prefix of ["online","practice"]){
   $(prefix+"ChatTeam").onclick=()=>switchChatChannel(prefix,"team");
   $(prefix+"ChatAll").onclick=()=>switchChatChannel(prefix,"all");
 }
-$("practiceNext").onclick=()=>{
-  if(!practiceRoom||lotIndex(practiceRoom.session)>=LOT_COUNT-1)return;
-  practiceRoom.session.currentLot="l"+(lotIndex(practiceRoom.session)+1);
-  practiceRender();
-};
-$("practiceBack").onclick=()=>{practiceRoom=null;practiceClaims={};practiceChats={};resetChatChannel("practice");$("practiceChatInput").value="";show("home");message()};
+$("practiceNext").onclick=()=>{practiceOffset+=10000;practiceTick()};
+$("practiceBack").onclick=()=>{practiceRoom=null;practiceClaims={};practiceChats={};practiceAuctions={};practiceOffset=0;resetChatChannel("practice");$("practiceChatInput").value="";show("home");message()};
 $("setupForm").onsubmit=e=>{
   e.preventDefault();
   action(async()=>{
@@ -809,10 +1016,6 @@ $("start").onclick=()=>action(async()=>{
   if(room?.hostUid!==uid||room.session?.state!=="waiting"||members(room).length!==room.maxPlayers)return;
   const session=makeSession(members(room).map(([slot])=>slot),room.maxPlayers);
   await api.set(api.ref(db,lobbyPath+currentCode+"/session"),session);
-});
-$("advanceLot").onclick=()=>action(async()=>{
-  if(room?.hostUid!==uid||room.session?.state!=="started"||lotIndex(room.session)>=LOT_COUNT-1)return;
-  await api.set(api.ref(db,lobbyPath+currentCode+"/session/currentLot"),"l"+(lotIndex(room.session)+1));
 });
 $("reset").onclick=()=>action(async()=>{
   if(room?.hostUid!==uid||room.session?.state!=="started")return;
@@ -846,16 +1049,18 @@ async function connect(){
     await auth.authStateReady();
     uid=(auth.currentUser|| (await signInAnonymously(auth)).user).uid;
     db=api.getDatabase(app);
+    api.onValue(api.ref(db,".info/serverTimeOffset"),s=>{serverOffset=Number(s.val())||0});
     api.onValue(api.ref(db,".info/connected"),s=>{
       online=s.val()===true;
       if(online)status("サーバー接続成功","#4ade80");
       else status("サーバー再接続中...","#eab308");
-      updateButtons();if(room){renderOnlineAppraisal();updateOnlineChat()}
+      updateButtons();if(room){renderOnlineAppraisal();updateOnlineChat();updateOnlineAuction()}
     });
     const code=saved(sessionKey);
     if(/^[0-9]{6}$/.test(code))enterRoom(code);
   }catch(err){status("サーバー接続失敗","#f87171");message(err.code||err.message)}
 }
+setInterval(()=>{practiceTick();onlineTick()},500);
 connect();
 </script>
 </body>
