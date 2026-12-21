@@ -331,7 +331,7 @@ button:active:not(:disabled){filter:brightness(1.12)}
 </section>
 <div id="status" role="status">● サーバー接続中...</div>
 <p id="message" role="alert"></p>
-<div class="version">Version 0.5.0</div>
+<div class="version">Version 0.6.0</div>
 </main>
 
 <script type="module">
@@ -462,7 +462,7 @@ function updateHUD(prefix,r,slot,a,now){
   hudSet(prefix,"Items",wallet?"落札 "+wallet.count+"/3品":"落札 --/3品");
   const close=a?.phase==="closed",reveal=a&&!close&&now<a.startedAt+REVEAL_MS;
   const until=a?(close?a.closedAt+RESULT_MS:reveal?a.startedAt+REVEAL_MS:deadline(a))-now:0;
-  hudSet(prefix,"TimerLabel",!connected?"通信待ち":!a?"準備中":close?"次の商品まで":reveal?"入札開始まで":"入札残り");
+  hudSet(prefix,"TimerLabel",!connected?"通信待ち":!a?"準備中":close?(lotIndex(r.session)===lotCount(r.session)-1?"結果発表まで":"次の商品まで"):reveal?"入札開始まで":"入札残り");
   hudSet(prefix,"Timer",connected&&a?timeLabel(until):"--");
   $(prefix+"HudTimerCard").className="hud-stat"+(connected&&a&&seconds(until)<=20?" urgent":"");
   hudSet(prefix,"Hint",a&&a.phase==="open"?"鑑定残り "+timeLabel(a.startedAt+APPRAISE_MS-now):"鑑定終了");
@@ -885,7 +885,7 @@ function auctionButton(parent,label,cls,fn,disabled=false){
 const timers={online:null,practice:null},bidDraft={online:"100",practice:"100"};
 function updateAuctionClock(prefix,a,now){
   const el=timers[prefix];if(!el||!a)return;
-  if(a.phase==="closed"){el.textContent="次の商品まで "+seconds(a.closedAt+RESULT_MS-now)+"秒";return}
+  if(a.phase==="closed"){const r=prefix==="practice"?practiceRoom:room;const last=r&&lotIndex(r.session)===lotCount(r.session)-1;el.textContent=(last?"結果発表まで ":"次の商品まで ")+seconds(a.closedAt+RESULT_MS-now)+"秒";return}
   el.textContent="鑑定 残り"+seconds(a.startedAt+APPRAISE_MS-now)+"秒 ／ "+(now<a.startedAt+REVEAL_MS?"入札開始まで "+seconds(a.startedAt+REVEAL_MS-now)+"秒":"入札 残り"+seconds(deadline(a)-now)+"秒");
 }
 function renderTimedAuction(prefix,r,slot,a,opts){
@@ -1082,6 +1082,8 @@ function paintOnlineResults(){
       }));
       if(onlineResultView!==view||onlineAuctionContext()?.matchKey!==ctx.matchKey)return;
       showResults(panel,r,history,Object.fromEntries(values));
+      if(r.hostUid===uid)auctionButton(panel,"再戦する（ロビーへ戻る）","primary",()=>$("reset").onclick());
+      else auctionButton(panel,"ルームから退出","",()=>$("leave").onclick());
     }catch(err){
       if(onlineResultView!==view)return;
       console.error(err);panel.replaceChildren();addText(panel,"h2","オークション結果");
@@ -1094,6 +1096,7 @@ function paintOnlineResults(){
 }
 function paintOnlineAuction(){
   const ctx=onlineAuctionContext();if(!ctx||!auctionView||ctx.matchKey!==auctionView.matchKey)return;
+  if(!roomReady()&&paneState.online.state==="result")return;
   if(paintOnlineResults())return;
   const a=onlineAuction(),now=clock();$("onlineAuctionPanel").hidden=false;
   auctionRenderedPhase=a?a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS):"";
@@ -1481,7 +1484,12 @@ $("copyCode").onclick=async()=>{
 $("start").onclick=()=>action(async()=>{
   if(room?.hostUid!==uid||room.session?.state!=="waiting"||members(room).length!==room.maxPlayers)return;
   const session=makeSession(members(room).map(([slot])=>slot),room.maxPlayers);
-  await api.set(api.ref(db,lobbyPath+currentCode+"/session"),session);
+  try{await api.set(api.ref(db,lobbyPath+currentCode+"/session"),session)}
+  catch(err){
+    console.error(err);
+    if(String(err.code||err.message||"").toLowerCase().includes("permission"))throw Error("ゲームを開始できません。参加人数が揃っているか、Firebaseルールと非公開カタログの登録を確認してください。");
+    throw err;
+  }
 });
 $("reset").onclick=()=>action(async()=>{
   if(room?.hostUid!==uid||room.session?.state!=="started")return;
@@ -1492,6 +1500,7 @@ $("leave").onclick=()=>action(async()=>{
   if(!room)return;
   const host=room.hostUid===uid, code=currentCode;
   if(host&&!confirm("ルームを閉じますか？ 全員が退出します。"))return;
+  if(!host&&room.session?.state==="started"&&!onlineFinished()&&!confirm("対戦中に退出すると元の参加枠には復帰できません。一時切断したいだけならページを閉じてください。退出しますか？"))return;
   const entry=mine(room);
   if(!entry){endRoom();return}
   await api.remove(api.ref(db,lobbyPath+code+(host?"":"/slots/"+entry[0])));
