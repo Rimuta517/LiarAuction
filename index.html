@@ -1,258 +1,284 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>嘘つきオークション</title>
-
 <style>
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  min-height: 100dvh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(
-    ellipse at top, #30291e, #101216 65%
-  );
-  color: #ffffff;
-  font-family: sans-serif;
-}
-main {
-  width: 100%;
-  max-width: 420px;
-  padding: 32px 24px;
-  text-align: center;
-}
-.logo {
-  font-size: 60px;
-}
-.english {
-  color: #d9b96e;
-  letter-spacing: 4px;
-  font-size: 14px;
-}
-h1 {
-  color: #e9d4a3;
-  font-size: 28px;
-  margin: 12px 0;
-}
-.subtitle {
-  color: #aaaaaa;
-  font-size: 13px;
-}
-.players {
-  margin: 30px 0;
-  color: #cccccc;
-  font-size: 14px;
-}
-button {
-  display: block;
-  width: 100%;
-  padding: 17px;
-  margin: 12px 0;
-  border: 1px solid #b99a59;
-  border-radius: 8px;
-  background: #24272e;
-  color: white;
-  font-size: 17px;
-  cursor: pointer;
-}
-.primary {
-  background: #b99a59;
-  color: #111111;
-  font-weight: bold;
-}
-.version {
-  margin-top: 15px;
-  color: #888888;
-  font-size: 12px;
-}
-.status {
-  margin-top: 25px;
-  font-size: 14px;
-  color: #eab308;
-}
-.success {
-  color: #4ade80;
-}
-.error {
-  color: #f87171;
-}
-#errorMessage {
-  font-size: 12px;
-  color: #f87171;
-  overflow-wrap: anywhere;
-}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:flex;justify-content:center;align-items:center;background:radial-gradient(ellipse at top,#30291e,#101216 65%);color:white;font-family:system-ui,sans-serif}
+main{width:100%;max-width:440px;padding:32px 24px;text-align:center}
+.logo{font-size:56px}.english{color:#d9b96e;letter-spacing:4px;font-size:14px}
+h1,h2{color:#e9d4a3;margin:12px 0}h1{font-size:28px}h2{font-size:24px}
+.muted{color:#aaa;font-size:14px}.players{margin:28px 0;color:#ccc}
+button,input,select{display:block;width:100%;padding:14px;margin:10px 0;border:1px solid #b99a59;border-radius:8px;background:#24272e;color:white;font:inherit}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+.primary{background:#b99a59;color:#111;font-weight:bold}
+label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px}
+.code{font-size:36px;letter-spacing:5px;font-weight:bold;color:#e9d4a3}
+.card{background:#24272e;border-radius:8px;padding:12px;margin:8px 0;text-align:left;display:flex;justify-content:space-between;align-items:center;overflow-wrap:anywhere;gap:8px}
+.card span:last-child{flex-shrink:0;color:#d9b96e;font-size:12px}
+#status{margin-top:24px;font-size:14px;color:#eab308}
+#message{color:#f87171;overflow-wrap:anywhere;min-height:20px;font-size:13px}
+.version{color:#888;font-size:12px;margin-top:12px}
 </style>
 </head>
-
 <body>
-
 <main>
-  <div class="logo">⚖️</div>
-  <div class="english">LIAR'S AUCTION</div>
+<section id="home">
+<div class="logo">⚖️</div>
+<div class="english">LIAR'S AUCTION</div>
+<h1>嘘つきオークション</h1>
+<p class="muted">真実を見抜け。価値を見極めろ。</p>
+<p class="players">4〜10人 オンライン対戦</p>
+<button id="openCreate" class="primary" disabled>ルーム作成</button>
+<button id="openJoin" disabled>ルーム参加</button>
+<button id="rules">遊び方</button>
+<button id="practice">練習モード</button>
+</section>
 
-  <h1>嘘つきオークション</h1>
+<section id="setup" hidden>
+<h2 id="setupTitle"></h2>
+<form id="setupForm">
+<label for="name">プレイヤー名（16文字まで）</label>
+<input id="name" maxlength="16" required autocomplete="nickname" placeholder="リィム">
+<div id="capacityField">
+<label for="capacity">参加人数（ホストも含む）</label>
+<select id="capacity">
+<option value="4">4人（2チーム）</option>
+<option value="5">5人（2チーム）</option>
+<option value="6">6人（3チーム）</option>
+<option value="7">7人（3チーム）</option>
+<option value="8">8人（4チーム）</option>
+<option value="9">9人（4チーム）</option>
+<option value="10">10人（5チーム）</option>
+</select>
+<p id="capacityPlan" class="muted" aria-live="polite"></p>
+</div>
+<div id="codeField" hidden>
+<label for="joinCode">ルームコード（6桁）</label>
+<input id="joinCode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="123456">
+</div>
+<button id="submit" class="primary" type="submit" disabled>決定</button>
+</form>
+<button id="back">戻る</button>
+</section>
 
-  <p class="subtitle">
-    真実を見抜け。価値を見極めろ。
-  </p>
+<section id="lobby" hidden>
+<h2>オンラインロビー</h2>
+<p class="muted">ルームコード</p>
+<div class="code" id="roomCode"></div>
+<button id="copyCode">コードをコピー</button>
+<h3 id="count">参加者</h3>
+<p id="teamPlan" class="muted"></p>
+<div id="playerList"></div>
+<p id="lobbyState" class="muted"></p>
+<button id="start" class="primary" hidden disabled>ゲーム開始</button>
+<button id="reset" hidden>待機に戻す</button>
+<button id="leave">ルームから退出</button>
+</section>
 
-  <p class="players">
-    5・7・9・11人 オンライン対戦
-  </p>
-
-  <button class="primary" onclick="preparing()">
-    ルーム作成
-  </button>
-
-  <button onclick="preparing()">
-    ルーム参加
-  </button>
-
-  <button onclick="showRules()">
-    遊び方
-  </button>
-
-  <button onclick="preparing()">
-    練習モード
-  </button>
-
-  <div id="status" class="status">
-    ● サーバー接続中...
-  </div>
-
-  <p id="errorMessage"></p>
-
-  <div class="version">
-    Version 0.0.2
-  </div>
+<div id="status" role="status">● サーバー接続中...</div>
+<p id="message" role="alert"></p>
+<div class="version">Version 0.0.4</div>
 </main>
 
-<script>
-function preparing() {
-  alert("現在制作中です。");
-}
-
-function showRules() {
-  alert(
-    "【嘘つきオークション】\n\n" +
-    "参加人数：5・7・9・11人\n" +
-    "卸業者：1人\n" +
-    "残りの参加者は2人1組。\n\n" +
-    "鑑定者は商品の情報を2個まで取得できます。\n" +
-    "競売者は鑑定者の指示を受けて入札します。\n\n" +
-    "商品の合計価値が最も高いペアの勝利です。"
-  );
-}
-</script>
-
 <script type="module">
-
-const status = document.getElementById("status");
-const errorMessage = document.getElementById("errorMessage");
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCIvIhzfYAjCV4fT4HgWVgOxmlzd-Q-NRo",
-  authDomain: "liarauction.firebaseapp.com",
-  databaseURL: "https://liarauction-default-rtdb.asia-southeast1.firebasedatabase.app/",
-  projectId: "liarauction",
-  storageBucket: "liarauction.firebasestorage.app",
-  messagingSenderId: "72470823555",
-  appId: "1:72470823555:web:089425108831e49dfe11b6"
-};
-
-async function connectFirebase() {
-
-  let timeoutId;
-
-  try {
-
-    const test = async () => {
-
-      const { initializeApp } = await import(
-        "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"
-      );
-
-      const {
-        getAuth,
-        signInAnonymously
-      } = await import(
-        "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"
-      );
-
-      const {
-        getDatabase,
-        ref,
-        set,
-        get,
-        remove
-      } = await import(
-        "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js"
-      );
-
-      const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const database = getDatabase(app);
-
-      status.textContent = "● 匿名認証中...";
-
-      const result = await signInAnonymously(auth);
-      const uid = result.user.uid;
-
-      status.textContent = "● データベース通信確認中...";
-
-      const testRef = ref(
-        database,
-        "connectionTest/" + uid
-      );
-
-      await set(testRef, true);
-
-      const snapshot = await get(testRef);
-
-      if (snapshot.val() !== true) {
-        throw new Error("データの読み込みに失敗しました。");
-      }
-
-      await remove(testRef);
-    };
-
-    await Promise.race([
-      test(),
-      new Promise((_, reject) => {
-        timeoutId = setTimeout(() => {
-          reject(new Error("接続がタイムアウトしました。"));
-        }, 20000);
-      })
-    ]);
-
-    status.textContent = "● サーバー接続成功";
-    status.className = "status success";
-
-  } catch (error) {
-
-    status.textContent = "● サーバー接続失敗";
-    status.className = "status error";
-
-    errorMessage.textContent =
-      error.code || error.message;
-
-    console.error(error);
-
-  } finally {
-    clearTimeout(timeoutId);
-  }
+const $ = id => document.getElementById(id);
+let db, uid, api, online=false, busy=false, mode="create";
+let currentCode="", room=null, unsubscribe=null;
+const capacities=[4,5,6,7,8,9,10];
+const lobbyPath="lobbiesV2/";
+const sessionKey="liarAuction.room.v2";
+function teamPlan(n){
+  const teams=Math.floor(n/2), triples=n%2;
+  return {teams,pairs:teams-triples,triples};
 }
-
-connectFirebase();
-
+function teamText(n){
+  const {teams,pairs,triples}=teamPlan(n);
+  return teams+"チーム：2人チーム × "+pairs+(triples?" ／ 3人チーム × "+triples:"");
+}
+function updateCapacityPlan(){
+  $("capacityPlan").textContent=teamText(Number($("capacity").value));
+}
+const saved=key=>{try{return localStorage.getItem(key)||""}catch{return ""}};
+function save(key,value){try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
+function message(text=""){$("message").textContent=text}
+function show(screen){
+  for(const id of ["home","setup","lobby"]) $(id).hidden=id!==screen;
+}
+function status(text,color){$("status").textContent="● "+text;$("status").style.color=color}
+function showSetup(next){
+  mode=next;message();$("setupTitle").textContent=next==="create"?"ルーム作成":"ルーム参加";
+  $("capacityField").hidden=next!=="create";
+  $("codeField").hidden=next!=="join";
+  $("joinCode").required=next==="join";
+  $("joinCode").disabled=next!=="join";
+  $("name").value=saved("liarAuction.name");
+  updateCapacityPlan();show("setup");updateButtons();
+}
+function members(r){return Object.entries(r?.slots||{});}
+function mine(r){return members(r).find(([,p])=>p.uid===uid);}
+function updateButtons(){
+  const ready=Boolean(uid&&online&&!busy);
+  $("openCreate").disabled=!ready;
+  $("openJoin").disabled=!ready;
+  $("submit").disabled=!ready;
+  $("back").disabled=busy;
+  $("start").disabled=!(ready&&room?.hostUid===uid&&room.state==="waiting"&&members(room).length===room.maxPlayers);
+  $("reset").disabled=!(ready&&room?.hostUid===uid&&room.state==="started");
+  $("leave").disabled=!ready;
+}
+function endRoom(text=""){
+  if(unsubscribe){unsubscribe();unsubscribe=null}
+  room=null;currentCode="";save(sessionKey,"");show("home");message(text);updateButtons();
+}
+function renderLobby(){
+  const host=room.hostUid===uid;
+  const full=members(room).length===room.maxPlayers;
+  const started=room.state==="started";
+  $("roomCode").textContent=currentCode;
+  $("count").textContent="参加者 "+members(room).length+" / "+room.maxPlayers+"人";
+  $("teamPlan").textContent=teamText(room.maxPlayers);
+  const list=$("playerList");list.replaceChildren();
+  for(let i=0;i<room.maxPlayers;i++){
+    const p=room.slots?.["s"+i];
+    const row=document.createElement("div");row.className="card";
+    const name=document.createElement("span");
+    const tag=document.createElement("span");
+    name.textContent=p?p.name+(p.uid===uid?"（自分）":""):"参加待ち...";
+    tag.textContent=i===0?"ホスト（参加者）":p?"参加済み":"";
+    row.append(name,tag);list.append(row);
+  }
+  $("lobbyState").textContent=started?"開始確認完了！ 次のSTEPでチーム編成・役割を配布します。":full?"全員そろいました。":"あと "+(room.maxPlayers-members(room).length)+"人";
+  $("start").hidden=!host||started;
+  $("reset").hidden=!host||!started;
+  $("leave").textContent=host?"ルームを閉じる":"ルームから退出";
+  updateButtons();
+}
+function enterRoom(code){
+  if(unsubscribe)unsubscribe();
+  currentCode=code;save(sessionKey,code);show("lobby");message();
+  unsubscribe=api.onValue(api.ref(db,lobbyPath+code),snap=>{
+    const value=snap.val();
+    if(!value||!mine(value)){endRoom("ルームが閉じられたか、参加情報がありません。");return;}
+    room=value;renderLobby();
+  },err=>{endRoom("ルームの読み込みに失敗しました。 "+err.message)});
+}
+async function action(fn){
+  if(busy||!online||!uid)return;
+  busy=true;message();updateButtons();
+  try{await fn()}catch(err){message(err.message||String(err));console.error(err)}
+  finally{busy=false;updateButtons()}
+}
+function randomCode(){
+  return String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+}
+async function createRoom(name,maxPlayers){
+  for(let i=0;i<10;i++){
+    const code=randomCode(), target=api.ref(db,lobbyPath+code);
+    const result=await api.runTransaction(target,old=>{
+      if(old!==null)return;
+      return {hostUid:uid,maxPlayers,state:"waiting",slots:{s0:{uid,name}}};
+    },{applyLocally:false});
+    if(result.committed){enterRoom(code);return}
+  }
+  throw new Error("ルームコードを発行できませんでした。もう一度お試しください。");
+}
+async function joinRoom(name,code){
+  if(!/^[0-9]{6}$/.test(code))throw new Error("6桁のルームコードを入力してください。");
+  const target=api.ref(db,lobbyPath+code);
+  for(let attempt=0;attempt<12;attempt++){
+    const r=(await api.get(target)).val();
+    if(!r)throw new Error("ルームが見つかりません。");
+    if(mine(r)){enterRoom(code);return}
+    if(r.state!=="waiting")throw new Error("このルームは開始済みです。");
+    const index=Array.from({length:r.maxPlayers-1},(_,i)=>i+1).find(i=>!r.slots?.["s"+i]);
+    if(index===undefined)throw new Error("満員です。");
+    try{
+      const result=await api.runTransaction(api.ref(db,lobbyPath+code+"/slots/s"+index),old=>old===null?{uid,name}:undefined,{applyLocally:false});
+      if(result.committed){enterRoom(code);return}
+    }catch(err){
+      const latest=(await api.get(target)).val();
+      if(latest&&mine(latest)){enterRoom(code);return}
+      if(!latest)throw new Error("ルームが閉じられました。");
+      if(latest.state!=="waiting")throw new Error("このルームは開始済みです。");
+      if(err.code!=="PERMISSION_DENIED"&&err.code!=="permission_denied")throw err;
+      if(!latest.slots?.["s"+index])throw err;
+    }
+  }
+  throw new Error("参加枠が更新されました。もう一度参加してください。");
+}
+$("capacity").onchange=updateCapacityPlan;
+$("openCreate").onclick=()=>showSetup("create");
+$("openJoin").onclick=()=>showSetup("join");
+$("back").onclick=()=>{show("home");message()};
+$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。商品の説明は自動表示。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。\nチーム専用チャットで情報を共有。\n最後に商品の合計価値が最も高いチームが勝利。");
+$("practice").onclick=()=>alert("練習モードは今後実装します。");
+$("setupForm").onsubmit=e=>{
+  e.preventDefault();
+  action(async()=>{
+    const name=$("name").value.trim();
+    if(!name||name.length>16)throw new Error("名前は1〜16文字で入力してください。");
+    save("liarAuction.name",name);
+    if(mode==="create"){
+      const n=Number($("capacity").value);
+      if(!capacities.includes(n))throw new Error("参加人数を選んでください。");
+      await createRoom(name,n);
+    }else await joinRoom(name,$("joinCode").value.trim());
+  });
+};
+$("copyCode").onclick=async()=>{
+  try{await navigator.clipboard.writeText(currentCode);alert("コードをコピーしました。")}
+  catch{alert("ルームコード："+currentCode)}
+};
+$("start").onclick=()=>action(async()=>{
+  if(room?.hostUid!==uid||members(room).length!==room.maxPlayers)return;
+  await api.set(api.ref(db,lobbyPath+currentCode+"/state"),"started");
+});
+$("reset").onclick=()=>action(async()=>{
+  if(room?.hostUid!==uid)return;
+  await api.set(api.ref(db,lobbyPath+currentCode+"/state"),"waiting");
+});
+$("leave").onclick=()=>action(async()=>{
+  if(!room)return;
+  const host=room.hostUid===uid, code=currentCode;
+  if(host&&!confirm("ルームを閉じますか？ 全員が退出します。"))return;
+  const entry=mine(room);
+  if(!entry){endRoom();return}
+  await api.remove(api.ref(db,lobbyPath+code+(host?"":"/slots/"+entry[0])));
+  endRoom();
+});
+async function connect(){
+  try{
+    const config={
+      apiKey:"AIzaSyCIvIhzfYAjCV4fT4HgWVgOxmlzd-Q-NRo",
+      authDomain:"liarauction.firebaseapp.com",
+      databaseURL:"https://liarauction-default-rtdb.asia-southeast1.firebasedatabase.app/",
+      projectId:"liarauction",
+      storageBucket:"liarauction.firebasestorage.app",
+      messagingSenderId:"72470823555",
+      appId:"1:72470823555:web:089425108831e49dfe11b6"
+    };
+    const {initializeApp}=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js");
+    const {getAuth,signInAnonymously}=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js");
+    api=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js");
+    const app=initializeApp(config), auth=getAuth(app);
+    await auth.authStateReady();
+    uid=(auth.currentUser|| (await signInAnonymously(auth)).user).uid;
+    db=api.getDatabase(app);
+    api.onValue(api.ref(db,".info/connected"),s=>{
+      online=s.val()===true;
+      if(online)status("サーバー接続成功","#4ade80");
+      else status("サーバー再接続中...","#eab308");
+      updateButtons();
+    });
+    const code=saved(sessionKey);
+    if(/^[0-9]{6}$/.test(code))enterRoom(code);
+  }catch(err){status("サーバー接続失敗","#f87171");message(err.code||err.message)}
+}
+connect();
 </script>
-
 </body>
 </html>
