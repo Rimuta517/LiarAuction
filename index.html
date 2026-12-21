@@ -37,6 +37,15 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 .product-category{font-size:12px;color:#bfb7a5}
 .product-description{font-size:15px;line-height:1.65;margin:13px 0;color:#eee}
 .product-secret{display:flex;align-items:center;font-size:13px;color:#c6b996;border-top:1px solid #514b3e;padding-top:11px}
+.appraisal-panel{margin:16px 0;padding:14px;background:#1c2229;border:1px solid #486576;border-radius:14px;text-align:left}
+.appraisal-panel h3{margin:0 0 12px;color:#a6d6ff;font-size:18px}
+.hint-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.hint-grid button{margin:0;padding:12px 5px;border-color:#7299ba;font-size:14px;background:#24313d}
+.hint-grid button.selected{opacity:1;border-color:#71b3c2;background:#234341;color:#b9ffe8}
+.hint-result{margin-top:10px;background:#293944;border-radius:9px;padding:12px;overflow-wrap:anywhere}
+.hint-result h4{font-size:14px;color:#c4e9ff;margin:0 0 7px}
+.hint-result p{font-size:14px;line-height:1.55;margin:0}
+
 
 
 </style>
@@ -96,6 +105,7 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <div id="productPanel" hidden aria-live="polite"></div>
 <button id="advanceLot" hidden disabled>次の商品（テスト用）</button>
 <div id="rolePanel" hidden aria-live="polite"></div>
+<div id="appraisalPanel" hidden aria-live="polite"></div>
 <button id="start" class="primary" hidden disabled>ゲーム開始</button>
 <button id="reset" hidden>待機に戻す</button>
 <button id="leave">ルームから退出</button>
@@ -120,13 +130,14 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <label for="practiceView">確認するプレイヤー</label>
 <select id="practiceView"></select>
 <div id="practiceRole"></div>
+<div id="practiceAppraisal"></div>
 <div id="practiceAll"></div>
 <button id="practiceBack">タイトルへ戻る</button>
 </section>
 
 <div id="status" role="status">● サーバー接続中...</div>
 <p id="message" role="alert"></p>
-<div class="version">Version 0.0.6</div>
+<div class="version">Version 0.0.7</div>
 </main>
 
 <script type="module">
@@ -134,9 +145,23 @@ const $ = id => document.getElementById(id);
 let db, uid, api, online=false, busy=false, mode="create";
 let currentCode="", room=null, unsubscribe=null;
 const capacities=[4,5,6,7,8,9,10];
-const lobbyPath="lobbiesV4/";
-const sessionKey="liarAuction.room.v4";
+const lobbyPath="lobbiesV5/";
+const sessionKey="liarAuction.room.v5";
+const activePath="activeRoomsV5/";
+const claimsPath="appraisalsV5/";
 const LOT_COUNT=10;
+const HINTS=[
+ ["material","素材"],["age","製造年代"],["rarity","希少性"],
+ ["condition","保存状態"],["authenticity","真贋"],["provenance","来歴"]
+];
+const PRACTICE_HINTS={
+ material:"操作テスト用：金属と木を使用しています。",
+ age:"操作テスト用：数十年前に製作されました。",
+ rarity:"操作テスト用：同型の品が少数残っています。",
+ condition:"操作テスト用：表面に小さな傷があります。",
+ authenticity:"操作テスト用：当時の製作品です。",
+ provenance:"操作テスト用：個人のコレクションにありました。"
+};
 const PRODUCT_CATALOG={"i01":{"title":"金色の懐中時計","category":"時計","icon":"⌚","description":"金色のケースには細かな模様が刻まれ、蓋を開けると機械式の文字盤が現れます。"},"i02":{"title":"銀色の懐中時計","category":"時計","icon":"⌚","description":"飾り気のない銀色の外装で、文字盤の端には小さな欠けがあります。"},"i03":{"title":"青い装飾壺","category":"陶磁器","icon":"🏺","description":"深い青色の釉薬と優雅な曲線が印象的です。底には窯印のような模様があります。"},"i04":{"title":"白い小皿","category":"陶磁器","icon":"🍽️","description":"白地に控えめな花模様が描かれ、縁には小さな欠けがあります。"},"i05":{"title":"赤い石の指輪","category":"宝飾品","icon":"💍","description":"赤い石を中心に、光を反射する細かな装飾が取り囲んでいます。"},"i06":{"title":"くすんだ指輪","category":"宝飾品","icon":"💍","description":"少しくすんだ色合いで、石のない簡素なデザインです。内側には刻印があります。"},"i07":{"title":"風景画の額","category":"美術品","icon":"🖼️","description":"額に収められた山の風景。画面の右下には手書きの署名があります。"},"i08":{"title":"小さな抽象画","category":"美術品","icon":"🖼️","description":"淡い色の線が交差した小さな作品で、裏面には制作年月が記されています。"},"i09":{"title":"革風表紙の本","category":"書籍","icon":"📕","description":"革風の表紙には金色の文字が並び、ページは少し黄ばんでいます。"},"i10":{"title":"薄い冊子","category":"書籍","icon":"📖","description":"表紙に題名と小さな挿絵があり、数ページに手書きの書き込みが残っています。"},"i11":{"title":"羽根飾りの万年筆","category":"文房具","icon":"🖋️","description":"飾りのある軸と光沢のあるペン先が特徴で、専用の箱に入っています。"},"i12":{"title":"黒い万年筆","category":"文房具","icon":"🖋️","description":"黒い軸に細い金色の帯がついており、クリップには小さな刻印があります。"},"i13":{"title":"木箱入りのレコード","category":"音楽","icon":"💿","description":"専用の木箱と光沢のある盤。ラベルに曲名と製作元が印刷されています。"},"i14":{"title":"紙袋入りのレコード","category":"音楽","icon":"💿","description":"無地の紙袋に入った盤で、ラベルには短い手書きの番号があります。"},"i15":{"title":"真鍮色の小箱","category":"雑貨","icon":"🗃️","description":"外面に植物の模様があり、蓋を開けると内側に布が貼られています。"},"i16":{"title":"木目の小箱","category":"雑貨","icon":"🗃️","description":"木目が美しく、内部には浅い仕切りが設けられています。蓋の裏に文字があります。"},"i17":{"title":"青いガラス瓶","category":"装飾品","icon":"⚗️","description":"青く透き通る瓶で、表面の気泡と厚みの違いが光に照らされます。"},"i18":{"title":"透明なガラス瓶","category":"装飾品","icon":"⚗️","description":"透明で単純な形の瓶。底には小さな数字と凹凸があります。"},"i19":{"title":"星形のブローチ","category":"宝飾品","icon":"⭐","description":"星形の飾りに複数の透明な石が並び、裏に留め具があります。"},"i20":{"title":"琥珀色のペンダント","category":"宝飾品","icon":"📿","description":"半透明の石の中に小さな粒が見え、金具の一部が変色しています。"},"i21":{"title":"大きな望遠鏡","category":"科学器具","icon":"🔭","description":"金色の筒と三脚が特徴で、筒が伸縮する仕組みになっています。"},"i22":{"title":"小さな方位磁針","category":"科学器具","icon":"🧭","description":"金属の薄いケースに方位が刻まれ、針は滑らかに動きます。"},"i23":{"title":"陶器風の鳥の置物","category":"工芸品","icon":"🐦","description":"色鮮やかな羽模様と滑らかな表面を持つ、手のひらサイズの置物です。"},"i24":{"title":"黒い鳥の置物","category":"工芸品","icon":"🐦","description":"黒色の表面に小さな傷があり、羽の形が一つずつ彫られています。"},"i25":{"title":"記念メダル","category":"収集品","icon":"🏅","description":"光沢のある表面に年号と人物の横顔が刻まれています。"},"i26":{"title":"古い遊戯札","category":"収集品","icon":"🃏","description":"角が丸くなった札の束。いくつかの札に同じ印が押されています。"},"i27":{"title":"銀色の小さな鈴","category":"雑貨","icon":"🔔","description":"手に持つと澄んだ音が響きます。外側に植物の模様が彫られています。"},"i28":{"title":"赤い布の人形","category":"工芸品","icon":"🧸","description":"赤い布の衣装を着ており、片方の袖に小さな縫い直しがあります。"},"i29":{"title":"小さな木製楽器","category":"音楽","icon":"🎻","description":"木目の目立つ小型楽器で、弦は取り外されています。内側に製作者の印があります。"},"i30":{"title":"陶製の青いランプ","category":"装飾品","icon":"🪔","description":"青い陶製の台座と模様入りの覆いを持ち、点灯すると柔らかな光が広がります。"}};
 function teamPlan(n){
   const teams=Math.floor(n/2), triples=n%2;
@@ -159,6 +184,13 @@ function makeDeck(){
   }
   return Object.fromEntries(ids.slice(0,LOT_COUNT).map((id,i)=>["l"+i,id]));
 }
+function lotIndex(session){
+  const key=session?.currentLot;
+  return typeof key==="string"&&/^l[0-9]$/.test(key)?Number(key.slice(1)):-1;
+}
+function newMatchId(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,"0")).join("");
+}
 function makeSession(slotKeys,n){
   if(!capacities.includes(n)||slotKeys.length!==n||new Set(slotKeys).size!==n)throw new Error("参加者がそろっていません。");
   const shuffled=[...slotKeys];
@@ -166,7 +198,7 @@ function makeSession(slotKeys,n){
     const j=randomInt(i+1);
     [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
   }
-  const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot])),lots:makeDeck(),currentLot:0};
+  const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot])),lots:makeDeck(),currentLot:"l0",matchId:newMatchId()};
   if(n%2)result.extraTeam=randomInt(Math.floor(n/2));
   return result;
 }
@@ -190,8 +222,8 @@ function addText(parent,tag,text,cls){
   return e;
 }
 function currentProduct(session){
-  if(session?.state!=="started"||!Number.isInteger(session.currentLot)||session.currentLot<0||session.currentLot>=LOT_COUNT)return null;
-  const id=session.lots?.["l"+session.currentLot];
+  if(session?.state!=="started"||lotIndex(session)<0)return null;
+  const id=session.lots?.[session.currentLot];
   return PRODUCT_CATALOG[id]||null;
 }
 function renderProductPanel(container,session){
@@ -199,7 +231,7 @@ function renderProductPanel(container,session){
   const item=currentProduct(session);
   if(!item){addText(container,"p","商品データを取得できません。","note");return}
   const card=document.createElement("div");card.className="product-card";container.append(card);
-  addText(card,"div","LOT "+String(session.currentLot+1).padStart(2,"0")+" / "+LOT_COUNT,"product-lot");
+  addText(card,"div","LOT "+String(lotIndex(session)+1).padStart(2,"0")+" / "+LOT_COUNT,"product-lot");
   const visual=addText(card,"div",item.icon,"product-visual");visual.setAttribute("aria-hidden","true");
   addText(card,"h3",item.title);
   addText(card,"div",item.category,"product-category");
@@ -228,13 +260,134 @@ function renderRolePanel(container,r,selfSlot){
   addText(container,"h3","チームメンバー","team-heading");
   renderTeamRows(container,r,group,selfSlot);
 }
+function selectedFields(claim){
+  return [claim?.first,claim?.second].filter(k=>HINTS.some(([id])=>id===k));
+}
+function addClaim(claim,field,budget){
+  const chosen=selectedFields(claim);
+  if(!HINTS.some(([id])=>id===field)||chosen.includes(field)||chosen.length>=budget)return undefined;
+  return chosen.length===0?{first:field}:{first:chosen[0],second:field};
+}
+function renderAppraisal(container,me,claim,results,opts){
+  container.replaceChildren();
+  if(!me||me.role!=="appraiser"){
+    addText(container,"p","鑑定はチームの鑑定者が担当します。","note");
+    return;
+  }
+  const panel=document.createElement("div");panel.className="appraisal-panel";container.append(panel);
+  addText(panel,"h3","商品の鑑定");
+  const chosen=selectedFields(claim),remaining=Math.max(0,me.hints-chosen.length);
+  addText(panel,"div","残り "+remaining+" / "+me.hints+" 個","hint-count");
+  if(opts.practice)addText(panel,"p","練習用の見本情報です。表示中の実戦商品とは無関係です。","note");
+  if(opts.loading)addText(panel,"p","鑑定情報を確認中…","note");
+  if(opts.error)addText(panel,"p",opts.error,"note");
+  const buttons=document.createElement("div");buttons.className="hint-grid";panel.append(buttons);
+  for(const [key,label] of HINTS){
+    const taken=chosen.includes(key), b=addText(buttons,"button",label+(taken?" ✓":""),taken?"selected":"");
+    b.type="button";b.disabled=taken||remaining===0||opts.disabled||opts.loading;
+    b.onclick=()=>opts.onChoose(key);
+  }
+  for(const key of chosen){
+    const result=document.createElement("div");result.className="hint-result";panel.append(result);
+    addText(result,"h4",HINTS.find(x=>x[0]===key)[1]);
+    addText(result,"p",results[key]||(opts.loading?"読み込み中…":"情報が取得できません。再読込してください。"));
+  }
+  if(opts.onRetry){
+    const retry=addText(panel,"button","鑑定情報を再読込");
+    retry.type="button";retry.disabled=opts.loading||opts.offline;retry.onclick=opts.onRetry;
+  }
+}
+let practiceClaims={};
+function practiceAppraise(){
+  const slot=$("practiceView").value,me=decodeRoles(practiceRoom).find(x=>x.slot===slot);
+  const key=practiceRoom.session.currentLot+"/"+slot;
+  const claim=practiceClaims[key]||{},results=Object.fromEntries(selectedFields(claim).map(f=>[f,PRACTICE_HINTS[f]]));
+  renderAppraisal($("practiceAppraisal"),me,claim,results,{
+    practice:true,disabled:false,loading:false,
+    onChoose:field=>{
+      if(!me||me.role!=="appraiser")return;
+      const next=addClaim(practiceClaims[key],field,me.hints);
+      if(next){practiceClaims[key]=next;practiceAppraise()}
+    }
+  });
+}
+let onlineHint=null;
+function hintContext(){
+  if(!room||room.session?.state!=="started"||!uid)return null;
+  const slot=mine(room)?.[0],me=decodeRoles(room).find(x=>x.slot===slot);
+  const match=room.session.matchId,lot=room.session.currentLot,item=room.session.lots?.[lot];
+  if(!me||me.role!=="appraiser"||typeof match!=="string"||!PRODUCT_CATALOG[item])return null;
+  return {code:currentCode,slot,match,lot,item,me,key:[currentCode,match,lot,slot].join("/")};
+}
+function isCurrentHint(ctx,view){
+  return onlineHint===view&&hintContext()?.key===ctx.key;
+}
+function paintOnlineHint(ctx,view){
+  if(!isCurrentHint(ctx,view))return;
+  renderAppraisal($("appraisalPanel"),ctx.me,view.claim,view.results,{
+    loading:view.loading,disabled:!online||!!view.error||!view.loaded,
+    offline:!online,error:!online?"接続待ちです。":view.error,
+    onChoose:field=>syncOnlineHint(ctx,field),
+    onRetry:()=>syncOnlineHint(ctx)
+  });
+}
+function renderOnlineAppraisal(){
+  const panel=$("appraisalPanel"),started=room?.session?.state==="started";
+  panel.hidden=!started;
+  if(!started){onlineHint=null;return}
+  const ctx=hintContext();
+  if(!ctx){
+    onlineHint=null;renderAppraisal(panel,null,{}, {},{});
+    return;
+  }
+  if(onlineHint?.key!==ctx.key)onlineHint={key:ctx.key,claim:{},results:{},loaded:false,loading:false,error:""};
+  const view=onlineHint;paintOnlineHint(ctx,view);
+  if(online&&!view.loaded&&!view.loading&&!view.error)syncOnlineHint(ctx);
+}
+async function syncOnlineHint(ctx,field=null){
+  const view=onlineHint;
+  if(!view||!isCurrentHint(ctx,view)||!online||view.loading)return;
+  if(field!==null&&!addClaim(view.claim,field,ctx.me.hints))return;
+  view.loading=true;view.error="";paintOnlineHint(ctx,view);
+  try{
+    // The pointer contains only a validated room code and the caller's slot.
+    await api.set(api.ref(db,activePath+uid),{code:ctx.code,slot:ctx.slot});
+    if(!isCurrentHint(ctx,view))return;
+    const claimRef=api.ref(db,claimsPath+ctx.code+"/"+ctx.match+"/"+ctx.lot+"/"+ctx.slot);
+    if(field!==null){
+      // Atomic transaction: two tabs cannot spend the same hint quota twice.
+      await api.runTransaction(claimRef,old=>addClaim(old,field,ctx.me.hints),{applyLocally:false});
+    }
+    if(!isCurrentHint(ctx,view))return;
+    const snap=await api.get(claimRef);
+    if(!isCurrentHint(ctx,view))return;
+    view.claim=snap.val()||{};
+    view.loaded=true;
+    const results={};
+    for(const key of selectedFields(view.claim)){
+      const val=await api.get(api.ref(db,"catalogPrivate/items/"+ctx.item+"/hints/"+key));
+      if(!isCurrentHint(ctx,view))return;
+      if(!val.exists()||typeof val.val()!=="string")throw new Error("鑑定情報が未登録です。");
+      results[key]=val.val();
+    }
+    view.results=results;
+  }catch(err){
+    if(isCurrentHint(ctx,view)){
+      view.error=field!==null?"鑑定に失敗しました。非公開商品データの登録・通信状態を確認し、再読込してください。":"鑑定情報を読み込めません。再読込してください。";
+      console.error(err);
+    }
+  }finally{
+    if(isCurrentHint(ctx,view)){view.loading=false;paintOnlineHint(ctx,view)}
+  }
+}
 let practiceRoom=null;
 function practiceRender(){
   if(!practiceRoom)return;
   renderProductPanel($("practiceProduct"),practiceRoom.session);
-  $("practiceNext").disabled=practiceRoom.session.currentLot>=LOT_COUNT-1;
+  $("practiceNext").disabled=lotIndex(practiceRoom.session)>=LOT_COUNT-1;
   $("practiceNext").textContent=$("practiceNext").disabled?"全"+LOT_COUNT+"商品確認完了":"次の商品";
   renderRolePanel($("practiceRole"),practiceRoom,$("practiceView").value);
+  practiceAppraise();
   const all=$("practiceAll");all.replaceChildren();
   addText(all,"h3","全チームの編成（テスト専用）","team-heading");
   const roles=decodeRoles(practiceRoom);
@@ -249,6 +402,7 @@ function practiceShuffle(){
   if(!capacities.includes(n))return;
   const slots=Object.fromEntries(Array.from({length:n},(_,i)=>["s"+i,{uid:"demo"+i,name:i===0?"自分":"練習プレイヤー"+i}]));
   practiceRoom={maxPlayers:n,slots,session:makeSession(Object.keys(slots),n)};
+  practiceClaims={};
   const select=$("practiceView"), previous=select.value;
   select.replaceChildren();
   for(const [slot,player] of Object.entries(slots)){
@@ -288,13 +442,13 @@ function updateButtons(){
   $("back").disabled=busy;
   $("start").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="waiting"&&members(room).length===room.maxPlayers);
   $("reset").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started");
-  $("advanceLot").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started"&&room.session.currentLot<LOT_COUNT-1);
-  $("advanceLot").textContent=room?.session?.state==="started"&&room.session.currentLot>=LOT_COUNT-1?"全商品確認完了":"次の商品（テスト用）";
+  $("advanceLot").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started"&&lotIndex(room.session)<LOT_COUNT-1);
+  $("advanceLot").textContent=room?.session?.state==="started"&&lotIndex(room.session)>=LOT_COUNT-1?"全商品確認完了":"次の商品（テスト用）";
   $("leave").disabled=!ready;
 }
 function endRoom(text=""){
   if(unsubscribe){unsubscribe();unsubscribe=null}
-  room=null;currentCode="";save(sessionKey,"");show("home");message(text);updateButtons();
+  room=null;currentCode="";onlineHint=null;save(sessionKey,"");show("home");message(text);updateButtons();
 }
 function renderLobby(){
   const host=room.hostUid===uid;
@@ -307,7 +461,7 @@ function renderLobby(){
   if(started){
     renderProductPanel($("productPanel"),room.session);
     renderRolePanel($("rolePanel"),room,mine(room)?.[0]);
-    addText($("rolePanel"),"p","商品は全員共通です。鑑定と入札機能は今後実装します。","note");
+    addText($("rolePanel"),"p","商品は全員共通です。入札機能は今後実装します。","note");
     if(!full)addText($("rolePanel"),"p","退出した参加者がいます。ホストは待機に戻して再編成できます。","note");
   }
   $("roomCode").textContent=currentCode;
@@ -327,7 +481,7 @@ function renderLobby(){
   $("start").hidden=!host||started;
   $("reset").hidden=!host||!started;
   $("leave").textContent=host?"ルームを閉じる":"ルームから退出";
-  updateButtons();
+  updateButtons();renderOnlineAppraisal();
 }
 function enterRoom(code){
   if(unsubscribe)unsubscribe();
@@ -392,11 +546,11 @@ $("practiceCapacity").onchange=practiceShuffle;
 $("practiceShuffle").onclick=practiceShuffle;
 $("practiceView").onchange=practiceRender;
 $("practiceNext").onclick=()=>{
-  if(!practiceRoom||practiceRoom.session.currentLot>=LOT_COUNT-1)return;
-  practiceRoom.session.currentLot++;
+  if(!practiceRoom||lotIndex(practiceRoom.session)>=LOT_COUNT-1)return;
+  practiceRoom.session.currentLot="l"+(lotIndex(practiceRoom.session)+1);
   practiceRender();
 };
-$("practiceBack").onclick=()=>{practiceRoom=null;show("home");message()};
+$("practiceBack").onclick=()=>{practiceRoom=null;practiceClaims={};show("home");message()};
 $("setupForm").onsubmit=e=>{
   e.preventDefault();
   action(async()=>{
@@ -420,8 +574,8 @@ $("start").onclick=()=>action(async()=>{
   await api.set(api.ref(db,lobbyPath+currentCode+"/session"),session);
 });
 $("advanceLot").onclick=()=>action(async()=>{
-  if(room?.hostUid!==uid||room.session?.state!=="started"||room.session.currentLot>=LOT_COUNT-1)return;
-  await api.set(api.ref(db,lobbyPath+currentCode+"/session/currentLot"),room.session.currentLot+1);
+  if(room?.hostUid!==uid||room.session?.state!=="started"||lotIndex(room.session)>=LOT_COUNT-1)return;
+  await api.set(api.ref(db,lobbyPath+currentCode+"/session/currentLot"),"l"+(lotIndex(room.session)+1));
 });
 $("reset").onclick=()=>action(async()=>{
   if(room?.hostUid!==uid||room.session?.state!=="started")return;
@@ -459,7 +613,7 @@ async function connect(){
       online=s.val()===true;
       if(online)status("サーバー接続成功","#4ade80");
       else status("サーバー再接続中...","#eab308");
-      updateButtons();
+      updateButtons();if(room)renderOnlineAppraisal();
     });
     const code=saved(sessionKey);
     if(/^[0-9]{6}$/.test(code))enterRoom(code);
