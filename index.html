@@ -79,6 +79,17 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 
 
 
+.product-visual{height:195px;overflow:hidden;background:#e9e6df}
+.product-visual img{width:100%;height:100%;object-fit:contain}
+.product-source{display:block;font-size:11px;color:#bbb7aa;margin-top:6px}
+.result-card{background:#24272e;border:1px solid #716546;border-radius:12px;padding:15px;text-align:left;margin:12px 0}
+.result-card.winner{border:2px solid #d9b96e;background:#30291e}
+.result-card h3{color:#e9d4a3;margin:0 0 9px}
+.result-card .total{font-size:24px;font-weight:bold;color:#ffe5a8;border-top:1px solid #716546;padding-top:10px}
+.result-item{border-top:1px solid #48484a;padding:10px 0;font-size:14px}
+.result-item strong{display:block;color:#eee}
+.result-item p{margin:5px 0;font-size:13px;color:#c9c9c9}
+.result-head{border-radius:14px;padding:14px;background:#382e1e;border:1px solid #b99a59;margin:14px 0}
 </style>
 </head>
 <body>
@@ -133,6 +144,7 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <div id="playerList"></div>
 <p id="lobbyState" class="muted"></p>
 </div>
+<section id="onlineResult" hidden aria-live="polite"></section>
 <div id="productPanel" hidden aria-live="polite"></div>
 <div id="onlineAuctionPanel" hidden></div>
 
@@ -170,6 +182,7 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <option value="10">10人（5チーム）</option>
 </select>
 <button id="practiceShuffle" class="primary">編成・出品順をシャッフル</button>
+<section id="practiceResult" hidden aria-live="polite"></section>
 <div id="practiceProduct" aria-live="polite"></div>
 <div id="practiceAuctionPanel"></div>
 <button id="practiceNext">練習用：時間を10秒進める</button>
@@ -196,7 +209,7 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 
 <div id="status" role="status">● サーバー接続中...</div>
 <p id="message" role="alert"></p>
-<div class="version">Version 0.2.0</div>
+<div class="version">Version 0.3.0</div>
 </main>
 
 <script type="module">
@@ -204,12 +217,12 @@ const $ = id => document.getElementById(id);
 let db, uid, api, online=false, busy=false, mode="create";
 let currentCode="", room=null, unsubscribe=null;
 const capacities=[4,5,6,7,8,9,10];
-const lobbyPath="lobbiesV9/";
-const sessionKey="liarAuction.room.v9";
-const activePath="activeRoomsV9/";
-const claimsPath="appraisalsV9/";
-const chatPath="teamChatsV9/";
-const auctionPath="auctionsV9/";
+const lobbyPath="lobbiesV10/";
+const sessionKey="liarAuction.room.v10";
+const activePath="activeRoomsV10/";
+const claimsPath="appraisalsV10/";
+const chatPath="teamChatsV10/";
+const auctionPath="auctionsV10/";
 const CHAT_MAX=180;
 const CHAT_WINDOW=60;
 
@@ -225,7 +238,7 @@ const PRACTICE_HINTS={
  authenticity:"操作テスト用：当時の製作品です。",
  provenance:"操作テスト用：個人のコレクションにありました。"
 };
-const PRODUCT_CATALOG={"i01":{"title":"金色の懐中時計","category":"時計","icon":"⌚","description":"金色のケースには細かな模様が刻まれ、蓋を開けると機械式の文字盤が現れます。"},"i02":{"title":"銀色の懐中時計","category":"時計","icon":"⌚","description":"飾り気のない銀色の外装で、文字盤の端には小さな欠けがあります。"},"i03":{"title":"青い装飾壺","category":"陶磁器","icon":"🏺","description":"深い青色の釉薬と優雅な曲線が印象的です。底には窯印のような模様があります。"},"i04":{"title":"白い小皿","category":"陶磁器","icon":"🍽️","description":"白地に控えめな花模様が描かれ、縁には小さな欠けがあります。"},"i05":{"title":"赤い石の指輪","category":"宝飾品","icon":"💍","description":"赤い石を中心に、光を反射する細かな装飾が取り囲んでいます。"},"i06":{"title":"くすんだ指輪","category":"宝飾品","icon":"💍","description":"少しくすんだ色合いで、石のない簡素なデザインです。内側には刻印があります。"},"i07":{"title":"風景画の額","category":"美術品","icon":"🖼️","description":"額に収められた山の風景。画面の右下には手書きの署名があります。"},"i08":{"title":"小さな抽象画","category":"美術品","icon":"🖼️","description":"淡い色の線が交差した小さな作品で、裏面には制作年月が記されています。"},"i09":{"title":"革風表紙の本","category":"書籍","icon":"📕","description":"革風の表紙には金色の文字が並び、ページは少し黄ばんでいます。"},"i10":{"title":"薄い冊子","category":"書籍","icon":"📖","description":"表紙に題名と小さな挿絵があり、数ページに手書きの書き込みが残っています。"},"i11":{"title":"羽根飾りの万年筆","category":"文房具","icon":"🖋️","description":"飾りのある軸と光沢のあるペン先が特徴で、専用の箱に入っています。"},"i12":{"title":"黒い万年筆","category":"文房具","icon":"🖋️","description":"黒い軸に細い金色の帯がついており、クリップには小さな刻印があります。"},"i13":{"title":"木箱入りのレコード","category":"音楽","icon":"💿","description":"専用の木箱と光沢のある盤。ラベルに曲名と製作元が印刷されています。"},"i14":{"title":"紙袋入りのレコード","category":"音楽","icon":"💿","description":"無地の紙袋に入った盤で、ラベルには短い手書きの番号があります。"},"i15":{"title":"真鍮色の小箱","category":"雑貨","icon":"🗃️","description":"外面に植物の模様があり、蓋を開けると内側に布が貼られています。"},"i16":{"title":"木目の小箱","category":"雑貨","icon":"🗃️","description":"木目が美しく、内部には浅い仕切りが設けられています。蓋の裏に文字があります。"},"i17":{"title":"青いガラス瓶","category":"装飾品","icon":"⚗️","description":"青く透き通る瓶で、表面の気泡と厚みの違いが光に照らされます。"},"i18":{"title":"透明なガラス瓶","category":"装飾品","icon":"⚗️","description":"透明で単純な形の瓶。底には小さな数字と凹凸があります。"},"i19":{"title":"星形のブローチ","category":"宝飾品","icon":"⭐","description":"星形の飾りに複数の透明な石が並び、裏に留め具があります。"},"i20":{"title":"琥珀色のペンダント","category":"宝飾品","icon":"📿","description":"半透明の石の中に小さな粒が見え、金具の一部が変色しています。"},"i21":{"title":"大きな望遠鏡","category":"科学器具","icon":"🔭","description":"金色の筒と三脚が特徴で、筒が伸縮する仕組みになっています。"},"i22":{"title":"小さな方位磁針","category":"科学器具","icon":"🧭","description":"金属の薄いケースに方位が刻まれ、針は滑らかに動きます。"},"i23":{"title":"陶器風の鳥の置物","category":"工芸品","icon":"🐦","description":"色鮮やかな羽模様と滑らかな表面を持つ、手のひらサイズの置物です。"},"i24":{"title":"黒い鳥の置物","category":"工芸品","icon":"🐦","description":"黒色の表面に小さな傷があり、羽の形が一つずつ彫られています。"},"i25":{"title":"記念メダル","category":"収集品","icon":"🏅","description":"光沢のある表面に年号と人物の横顔が刻まれています。"},"i26":{"title":"古い遊戯札","category":"収集品","icon":"🃏","description":"角が丸くなった札の束。いくつかの札に同じ印が押されています。"},"i27":{"title":"銀色の小さな鈴","category":"雑貨","icon":"🔔","description":"手に持つと澄んだ音が響きます。外側に植物の模様が彫られています。"},"i28":{"title":"赤い布の人形","category":"工芸品","icon":"🧸","description":"赤い布の衣装を着ており、片方の袖に小さな縫い直しがあります。"},"i29":{"title":"小さな木製楽器","category":"音楽","icon":"🎻","description":"木目の目立つ小型楽器で、弦は取り外されています。内側に製作者の印があります。"},"i30":{"title":"陶製の青いランプ","category":"装飾品","icon":"🪔","description":"青い陶製の台座と模様入りの覆いを持ち、点灯すると柔らかな光が広がります。"}};
+const PRODUCT_CATALOG={"i01":{"title":"金色の懐中時計","category":"時計","description":"円形のケースに文字盤が収まり、細かな仕上げが目を引く携帯時計。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/206812/1561597/main-image","source":"https://www.metmuseum.org/art/collection/search/206812"},"i02":{"title":"装飾卓上時計","category":"時計","description":"低く広がる台座と文字盤を持つ、工芸品のような卓上時計。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/196392/398282/main-image","source":"https://www.metmuseum.org/art/collection/search/196392"},"i03":{"title":"絵付けガラス花瓶","category":"装飾品","description":"不透明な器体に絵付けが施された、背の高い花瓶。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/9302/45826/main-image","source":"https://www.metmuseum.org/art/collection/search/9302"},"i04":{"title":"古風なティーポット","category":"陶磁器","description":"注ぎ口と取っ手の付いた、小ぶりな茶器。","icon":"🏺","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/8338/1641998/main-image","source":"https://www.metmuseum.org/art/collection/search/8338"},"i05":{"title":"龍形の玉飾り","category":"宝飾品","description":"巻き付くような龍の意匠が彫り出された、円形の飾り。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/748361/2050186/main-image","source":"https://www.metmuseum.org/art/collection/search/748361"},"i06":{"title":"獅子頭の首飾り","category":"宝飾品","description":"両端に獅子の頭をかたどった装飾が付く、金色の首飾り。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/243078/1414509/main-image","source":"https://www.metmuseum.org/art/collection/search/243078"},"i07":{"title":"木彫りの根付","category":"工芸品","description":"手のひらに収まる小さな木彫り。細部まで彫刻が施されている。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/59408/1644107/main-image","source":"https://www.metmuseum.org/art/collection/search/59408"},"i08":{"title":"蒔絵の硯箱","category":"工芸品","description":"黒い地に金銀色の装飾が映える、文房具を納める平たい箱。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/57184/128305/main-image","source":"https://www.metmuseum.org/art/collection/search/57184"},"i09":{"title":"紫色の香油瓶","category":"ガラス","description":"透明感のある紫色と、細い首から広がる輪郭が特徴の小瓶。","icon":"🏺","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/249407/533594/main-image","source":"https://www.metmuseum.org/art/collection/search/249407"},"i10":{"title":"縦長の浮世絵版画","category":"美術品","description":"細長い紙面に風景が描かれた、多色の版画。","icon":"🖼️","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/36524/147180/main-image","source":"https://www.metmuseum.org/art/collection/search/36524"},"i11":{"title":"黄色い釉薬の陶片","category":"陶磁器","description":"器の一部とみられる破片。表面に黄色い艶のある層が残る。","icon":"🏺","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/776261/1787413/main-image","source":"https://www.metmuseum.org/art/collection/search/776261"},"i12":{"title":"銀色の小型燭台","category":"金工品","description":"ろうそくを支える台座と柱を持つ、小型の金属工芸品。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/202731/1679620/main-image","source":"https://www.metmuseum.org/art/collection/search/202731"},"i13":{"title":"牡丹の扇面画","category":"美術品","description":"弧を描く紙面に牡丹が描かれている、華やかな扇面作品。","icon":"🖼️","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/49447/155897/main-image","source":"https://www.metmuseum.org/art/collection/search/49447"},"i14":{"title":"古い銅貨","category":"収集品","description":"小さな円盤状の金属片。表面に文字や模様らしい痕跡がある。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/457517/905276/main-image","source":"https://www.metmuseum.org/art/collection/search/457517"},"i15":{"title":"絵付けの磁器皿","category":"陶磁器","description":"縁と中央に意匠が配された、丸い装飾皿。","icon":"🏺","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/6086/28007/main-image","source":"https://www.metmuseum.org/art/collection/search/6086"},"i16":{"title":"赤漆の硯箱","category":"工芸品","description":"赤い表面に金属の金具が配され、黒い台座の付いた箱。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/910552/2249933/main-image","source":"https://www.metmuseum.org/art/collection/search/910552"},"i17":{"title":"木製のチェス駒","category":"収集品","description":"小さな木製の駒。表面には使い込まれたような質感がある。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/445020/873296/main-image","source":"https://www.metmuseum.org/art/collection/search/445020"},"i18":{"title":"夏の草花の扇面","category":"美術品","description":"草花を繊細に描いた扇面が、掛けて飾れる形に仕立てられている。","icon":"🖼️","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/61942/2269948/main-image","source":"https://www.metmuseum.org/art/collection/search/61942"},"i19":{"title":"金属製の蓋付き瓶","category":"金工品","description":"丸みのある胴と細長い首、蓋を備えた金属製の容器。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/444592/2208123/main-image","source":"https://www.metmuseum.org/art/collection/search/444592"},"i20":{"title":"古いヴァイオリン","category":"楽器","description":"湾曲した胴体と弦、渦巻状の先端を持つ弦楽器。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/501878/2024809/main-image","source":"https://www.metmuseum.org/art/collection/search/501878"},"i21":{"title":"つる草模様のタイル","category":"陶磁器","description":"連続する植物の模様が描かれた、複数枚の装飾タイル。","icon":"🏺","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/447608/904383/main-image","source":"https://www.metmuseum.org/art/collection/search/447608"},"i22":{"title":"渦巻き状のブローチ","category":"金工品","description":"曲線を組み合わせた大きな留め具。金属表面に独特の質感がある。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/478174/946656/main-image","source":"https://www.metmuseum.org/art/collection/search/478174"},"i23":{"title":"淡緑色のガラス壺","category":"ガラス","description":"ほのかな緑色を帯びた、口が広いガラス容器。","icon":"🏺","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/460569/915163/main-image","source":"https://www.metmuseum.org/art/collection/search/460569"},"i24":{"title":"儀式用の香炉","category":"金工品","description":"香を焚くための細長い金属製の器具。装飾性のある形をしている。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/37426/148616/main-image","source":"https://www.metmuseum.org/art/collection/search/37426"},"i25":{"title":"彫刻のある青銅鏡","category":"金工品","description":"円形の鏡面と持ち手を持ち、人物の意匠らしい彫刻がある。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/246692/543158/main-image","source":"https://www.metmuseum.org/art/collection/search/246692"},"i26":{"title":"銀色のゴブレット","category":"金工品","description":"杯と細い脚、安定した台座を組み合わせた金属製の器。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/4132/25979/main-image","source":"https://www.metmuseum.org/art/collection/search/4132"},"i27":{"title":"人物蒔絵の印籠","category":"工芸品","description":"人物の装飾が描かれ、複数の小さなケースが連なる携帯容器。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/45586/122908/main-image","source":"https://www.metmuseum.org/art/collection/search/45586"},"i28":{"title":"螺鈿風の小箱","category":"工芸品","description":"金色の枠と光沢のある面を持つ、小さな携帯用の装飾箱。","icon":"📦","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/193896/2503954/main-image","source":"https://www.metmuseum.org/art/collection/search/193896"},"i29":{"title":"光沢のある飾り杯","category":"ガラス","description":"銀色に輝く杯。細部に光を反射する仕上げが施されている。","icon":"🏺","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/4092/20381/main-image","source":"https://www.metmuseum.org/art/collection/search/4092"},"i30":{"title":"花瓶の花束の油彩画","category":"美術品","description":"花瓶に生けられた花の色彩と、大胆な筆触が印象的な絵画。","icon":"🖼️","image":"https://collectionapi.metmuseum.org/api/collection/v1/iiif/436525/796516/main-image","source":"https://www.metmuseum.org/art/collection/search/436525"}};
 function teamPlan(n){
   const teams=Math.floor(n/2), triples=n%2;
   return {teams,pairs:teams-triples,triples};
@@ -262,6 +275,7 @@ function makeSession(slotKeys,n){
     [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
   }
   const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot])),lots:makeDeck(n),currentLot:"l0",matchId:newMatchId()};
+  result.itemInfo=Object.fromEntries(Object.entries(result.lots).map(([lot,item])=>[item,{lot,variant:"v"+randomInt(7)}]));
   if(n%2)result.extraTeam=randomInt(Math.floor(n/2));
   return result;
 }
@@ -295,7 +309,11 @@ function renderProductPanel(container,session){
   if(!item){addText(container,"p","商品データを取得できません。","note");return}
   const card=document.createElement("div");card.className="product-card";container.append(card);
   addText(card,"div","LOT "+String(lotIndex(session)+1).padStart(2,"0")+" / "+lotCount(session),"product-lot");
-  const visual=addText(card,"div",item.icon,"product-visual");visual.setAttribute("aria-hidden","true");
+  const visual=addText(card,"div","","product-visual");
+  const img=document.createElement("img");img.alt=item.title;img.decoding="async";
+  img.onerror=()=>{visual.replaceChildren();addText(visual,"span",item.icon+" 画像を表示できません")};
+  img.src=item.image;visual.append(img);
+  const attribution=addText(card,"a","画像：The Metropolitan Museum of Art（Public Domain）","product-source");attribution.href=item.source;attribution.target="_blank";attribution.rel="noopener noreferrer";
   addText(card,"h3",item.title);
   addText(card,"div",item.category,"product-category");
   addText(card,"p",item.description,"product-description");
@@ -368,7 +386,7 @@ let practiceClaims={};
 function practiceAppraise(){
   const slot=$("practiceView").value,me=decodeRoles(practiceRoom).find(x=>x.slot===slot);
   const key=practiceRoom.session.currentLot+"/"+slot;
-  const claim=practiceClaims[key]||{},results=Object.fromEntries(selectedFields(claim).map(f=>[f,PRACTICE_HINTS[f]]));
+  const claim=practiceClaims[key]||{},results=Object.fromEntries(selectedFields(claim).map(f=>[f,practiceVariants[practiceRoom.session.currentLot]?.hints[f]||PRACTICE_HINTS[f]]));
   renderAppraisal($("practiceAppraisal"),me,claim,results,{
     practice:true,disabled:!appraisalAllowed(practiceAuction(),practiceClock()),loading:false,
     onShare:(key,value)=>fillChatDraft("practice",key,value),
@@ -385,7 +403,9 @@ function hintContext(){
   const slot=mine(room)?.[0],me=decodeRoles(room).find(x=>x.slot===slot);
   const match=room.session.matchId,lot=room.session.currentLot,item=room.session.lots?.[lot];
   if(!me||me.role!=="appraiser"||typeof match!=="string"||!PRODUCT_CATALOG[item])return null;
-  return {code:currentCode,slot,match,lot,item,me,key:[currentCode,match,lot,slot].join("/")};
+  const variant=room.session.itemInfo?.[item]?.variant;
+  if(!/^v[0-6]$/.test(variant||""))return null;
+  return {code:currentCode,slot,match,lot,item,variant,me,key:[currentCode,match,lot,slot].join("/")};
 }
 function isCurrentHint(ctx,view){
   return onlineHint===view&&hintContext()?.key===ctx.key;
@@ -402,8 +422,8 @@ function paintOnlineHint(ctx,view){
 }
 function renderOnlineAppraisal(){
   const panel=$("appraisalPanel"),started=room?.session?.state==="started";
-  panel.hidden=!started;
-  if(!started){onlineHint=null;return}
+  panel.hidden=!started||onlineFinished();
+  if(!started||onlineFinished()){onlineHint=null;return}
   const ctx=hintContext();
   if(!ctx){
     onlineHint=null;renderAppraisal(panel,null,{}, {},{});
@@ -434,7 +454,7 @@ async function syncOnlineHint(ctx,field=null){
     view.loaded=true;
     const results={};
     for(const key of selectedFields(view.claim)){
-      const val=await api.get(api.ref(db,"catalogPrivate/items/"+ctx.item+"/hints/"+key));
+      const val=await api.get(api.ref(db,"catalogPrivate/items/"+ctx.item+"/variants/"+ctx.variant+"/hints/"+key));
       if(!isCurrentHint(ctx,view))return;
       if(!val.exists()||typeof val.val()!=="string")throw new Error("鑑定情報が未登録です。");
       results[key]=val.val();
@@ -625,7 +645,7 @@ async function sendOnlineChat(){
   }
 }
 // One auction state per match/lot; all amounts are fictional in-game points.
-// STEP10: bounded auction state. Prices and budgets are fictional game points.
+// STEP11: bounded auction state. Prices and budgets are fictional game points.
 const CASH_START=5000, BID_LIMIT=2500, MAX_ITEMS=3;
 const REVEAL_MS=10000, APPRAISE_MS=60000, BID_MS=120000, EXTEND_MS=20000, RESULT_MS=4000;
 let serverOffset=0,practiceOffset=0;
@@ -721,7 +741,7 @@ function renderTimedAuction(prefix,r,slot,a,opts){
     const row=document.createElement("div");row.className="card";card.append(row);
     addText(row,"span",teamLabel(i));addText(row,"span",!a["e"+i]?"対象外":a["b"+i]>0?fmt(a["b"+i]):"未入札");
   }
-  if(a.phase==="closed"){if(opts.last)addText(card,"p","全商品の入札が終了しました。商品価値の公開・勝利判定はSTEP11で追加します。","auction-note");return}
+  if(a.phase==="closed"){if(opts.last)addText(card,"p","全商品の入札が終了しました。まもなく結果を公開します。","auction-note");return}
   const ready=!opts.disabled&&now<deadline(a)&&!canClose(a,now);
   if(!me)return;
   if(!a["e"+t]){addText(card,"p","あなたのチームは今回は落札できません。","auction-note");return}
@@ -740,7 +760,73 @@ function renderTimedAuction(prefix,r,slot,a,opts){
     if(leader===t)addText(card,"p","あなたのチームが最高入札中です。","auction-note");
   }
 }
-let practiceAuctions={},practiceRenderedPhase="";
+let practiceAuctions={},practiceRenderedPhase="",practiceVariants={},practiceResultKey="";
+function createPracticeVariants(s){
+  return Object.fromEntries(Object.keys(s.lots).map(lot=>{
+    const genuine=randomInt(7)<2,rare=randomInt(3),wear=randomInt(3);
+    const value=(genuine?2600+rare*950-wear*200:180+rare*540+wear*170)+randomInt(20)*10;
+    const hints={
+      material:genuine?"当時の素材・加工方法と一致する。":"現代的な材料や加工痕が確認できる。",
+      age:genuine?"説明の様式と年代が矛盾しない。":"新しい製造工程の痕跡がある。",
+      rarity:["流通記録が多い。","同型の記録は限られる。","類似品の記録は少ない。"][rare],
+      condition:["目立つ傷は少ない。","細かな傷や変色がある。","一部に補修の痕跡がある。"][wear],
+      authenticity:genuine?"当時に製作された本物と考えられる。":"後世の複製品と考えられる。",
+      provenance:genuine?"古い取引記録と整合する。":"近年より前の来歴が確認できない。"
+    };
+    return [lot,{hints,result:{genuine,value}}];
+  }));
+}
+function matchFinished(r,history,now){
+  if(r?.session?.state!=="started"||lotIndex(r.session)!==lotCount(r.session)-1)return false;
+  const last=history?.[r.session.currentLot];
+  return !!last&&last.phase==="closed"&&now>=last.closedAt+RESULT_MS&&Object.keys(r.session.lots).every(lot=>history?.[lot]?.phase==="closed");
+}
+function buildResults(r,history,results){
+  const teams=Array.from({length:Math.floor(r.maxPlayers/2)},(_,team)=>({team,total:0,items:[]}));
+  let unsold=0;
+  for(const [lot,item] of Object.entries(r.session.lots)){
+    const sale=history[lot];
+    if(sale?.phase!=="closed")throw Error("未終了の商品があります");
+    if(sale.winner<0){unsold++;continue}
+    const v=results[lot],team=teams[sale.winner];
+    if(!team||!v||typeof v.genuine!=="boolean"||!Number.isSafeInteger(v.value)||v.value<0)throw Error("商品価値が未登録です");
+    team.total+=v.value;team.items.push({item,value:v.value,genuine:v.genuine,price:sale.top});
+  }
+  teams.sort((a,b)=>b.total-a.total||a.team-b.team);
+  return {teams,unsold,winners:teams.filter(t=>t.total===teams[0].total).map(t=>t.team)};
+}
+function showResults(panel,r,history,results){
+  const result=buildResults(r,history,results);
+  panel.hidden=false;panel.replaceChildren();
+  const head=addText(panel,"div","","result-head");
+  addText(head,"h2","オークション結果");
+  addText(head,"h3",result.winners.length===1?"🏆 "+teamLabel(result.winners[0])+" の勝利":"引き分け： "+result.winners.map(teamLabel).join("・"));
+  addText(head,"p","未落札 "+result.unsold+"品（価値・真贋は非公開）","note");
+  const roles=decodeRoles(r);
+  for(const t of result.teams){
+    const card=addText(panel,"section","","result-card"+(result.winners.includes(t.team)?" winner":""));
+    addText(card,"h3",teamLabel(t.team)+(result.winners.includes(t.team)?" ／ 首位":""));
+    addText(card,"p",roles.filter(x=>x.team===t.team).map(x=>r.slots?.[x.slot]?.name||"退出済み").join("・"),"note");
+    if(!t.items.length)addText(card,"p","落札品なし","note");
+    for(const row of t.items){
+      const item=addText(card,"div","","result-item");
+      addText(item,"strong",PRODUCT_CATALOG[row.item].title+" ／ "+(row.genuine?"本物":"偽物"));
+      addText(item,"p","落札価格 "+fmt(row.price));
+      addText(item,"div","本当の価値 "+fmt(row.value));
+    }
+    addText(card,"div","合計価値 "+fmt(t.total),"total");
+  }
+  addText(panel,"p","残りの所持金は勝敗に影響しません。価値・真贋はゲーム内の架空設定です。","note");
+}
+function practiceFinished(){return !!practiceRoom&&matchFinished(practiceRoom,practiceAuctions,practiceClock())}
+function showPracticeResults(){
+  for(const id of ["practiceProduct","practiceAuctionPanel","practiceRole","practiceAppraisal"])$(id).hidden=true;
+  $("practiceNext").disabled=true;
+  if(practiceResultKey===practiceRoom.session.matchId)return;
+  practiceResultKey=practiceRoom.session.matchId;
+  const results=Object.fromEntries(Object.entries(practiceVariants).filter(([lot])=>practiceAuctions[lot]?.winner>=0).map(([lot,v])=>[lot,v.result]));
+  showResults($("practiceResult"),practiceRoom,practiceAuctions,results);
+}
 function practiceAuction(){return practiceRoom?practiceAuctions[practiceRoom.session.currentLot]||null:null}
 function practiceInit(){
   const i=lotIndex(practiceRoom.session),lot=practiceRoom.session.currentLot;
@@ -759,6 +845,7 @@ function renderPracticeAuction(){
 }
 function practiceTick(){
   if(!practiceRoom)return;const a=practiceAuction(),now=practiceClock();if(!a)return;
+  if(practiceFinished()){showPracticeResults();return}
   if(canClose(a,now)){practiceAction("close");return}
   if(a.phase==="closed"&&now>=a.closedAt+RESULT_MS&&lotIndex(practiceRoom.session)<lotCount(practiceRoom.session)-1){
     practiceRoom.session.currentLot="l"+(lotIndex(practiceRoom.session)+1);practiceRender();return;
@@ -774,14 +861,48 @@ function onlineAuctionContext(){
 }
 function clearOnlineAuction(){
   if(auctionUnsubscribe){auctionUnsubscribe();auctionUnsubscribe=null}
-  auctionView=null;$("onlineAuctionPanel").hidden=true;$("onlineAuctionPanel").replaceChildren();
+  auctionView=null;onlineResultView=null;$("onlineResult").hidden=true;$("onlineResult").replaceChildren();$("onlineAuctionPanel").hidden=true;$("onlineAuctionPanel").replaceChildren();
 }
 function onlineAuction(){
   const c=onlineAuctionContext();return c&&auctionView?.matchKey===c.matchKey?auctionView.history[c.lot]||null:null;
 }
 function appraisalAllowed(a,now){return !!a&&a.phase==="open"&&now<a.startedAt+APPRAISE_MS}
+let onlineResultView=null;
+function onlineFinished(){return !!auctionView?.loaded&&matchFinished(room,auctionView.history,clock())}
+function paintOnlineResults(){
+  if(!onlineFinished())return false;
+  const ctx=onlineAuctionContext();if(!ctx)return false;
+  for(const id of ["productPanel","onlineAuctionPanel","rolePanel","appraisalPanel"])$(id).hidden=true;
+  const panel=$("onlineResult");panel.hidden=false;
+  if(onlineResultView?.key===ctx.matchKey)return true;
+  const view={key:ctx.matchKey};onlineResultView=view;
+  panel.replaceChildren();addText(panel,"h2","オークション結果");addText(panel,"p","落札品の価値を取得しています…","note");
+  const r=room,history=auctionView.history,code=currentCode;
+  (async()=>{
+    try{
+      if(!online)throw Error("通信に接続できません");
+      await api.set(api.ref(db,activePath+uid),{code,slot:ctx.slot});
+      const values=await Promise.all(Object.entries(r.session.lots).filter(([lot])=>history[lot]?.winner>=0).map(async([lot,item])=>{
+        const variant=r.session.itemInfo?.[item]?.variant;
+        if(!/^v[0-6]$/.test(variant||""))throw Error("商品データなし");
+        const snap=await api.get(api.ref(db,"catalogPrivate/items/"+item+"/variants/"+variant+"/result"));
+        return [lot,snap.val()];
+      }));
+      if(onlineResultView!==view||onlineAuctionContext()?.matchKey!==ctx.matchKey)return;
+      showResults(panel,r,history,Object.fromEntries(values));
+    }catch(err){
+      if(onlineResultView!==view)return;
+      console.error(err);panel.replaceChildren();addText(panel,"h2","オークション結果");
+      addText(panel,"p","価値を取得できません。通信と非公開カタログの登録を確認してください。","note");
+      const retry=addText(panel,"button","結果を再読込");
+      retry.onclick=()=>{onlineResultView=null;paintOnlineResults()};
+    }
+  })();
+  return true;
+}
 function paintOnlineAuction(){
   const ctx=onlineAuctionContext();if(!ctx||!auctionView||ctx.matchKey!==auctionView.matchKey)return;
+  if(paintOnlineResults())return;
   const a=onlineAuction(),now=clock();$("onlineAuctionPanel").hidden=false;
   auctionRenderedPhase=a?a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS):"";
   renderTimedAuction("online",room,ctx.slot,a,{now,history:auctionView.history,disabled:busy||!online||!auctionView.loaded,last:lotIndex(room.session)===lotCount(room.session)-1,onAction:(kind,step)=>changeOnlineAuction(kind,ctx,step,a)});
@@ -811,6 +932,7 @@ function changeOnlineAuction(kind,ctx,step,expected){
 function onlineTick(){
   const ctx=onlineAuctionContext(),a=onlineAuction(),now=clock();
   if(!ctx||!auctionView?.loaded)return;
+  if(paintOnlineResults())return;
   if(a){
     const phase=a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS);
     if(auctionRenderedPhase!==phase){paintOnlineAuction();renderOnlineAppraisal()}
@@ -827,9 +949,12 @@ function onlineTick(){
 let practiceRoom=null;
 function practiceRender(){
   if(!practiceRoom)return;
+  if(practiceFinished()){showPracticeResults();return}
+  $("practiceResult").hidden=true;
+  for(const id of ["practiceProduct","practiceAuctionPanel","practiceRole","practiceAppraisal"])$(id).hidden=false;
   renderProductPanel($("practiceProduct"),practiceRoom.session);
   renderPracticeAuction();
-  $("practiceNext").disabled=practiceAuction()?.phase==="closed"&&lotIndex(practiceRoom.session)===lotCount(practiceRoom.session)-1;
+  $("practiceNext").disabled=false;
   renderRolePanel($("practiceRole"),practiceRoom,$("practiceView").value);
   practiceAppraise();renderPracticeChat();
   const all=$("practiceAll");all.replaceChildren();
@@ -846,6 +971,7 @@ function practiceShuffle(){
   if(!capacities.includes(n))return;
   const slots=Object.fromEntries(Array.from({length:n},(_,i)=>["s"+i,{uid:"demo"+i,name:i===0?"自分":"練習プレイヤー"+i}]));
   practiceRoom={maxPlayers:n,slots,session:makeSession(Object.keys(slots),n)};
+  practiceVariants=createPracticeVariants(practiceRoom.session);practiceResultKey="";$("practiceResult").hidden=true;$("practiceResult").replaceChildren();
   practiceClaims={};practiceChats={};practiceAuctions={};practiceOffset=0;resetChatChannel("practice");
   const select=$("practiceView"), previous=select.value;
   select.replaceChildren();
@@ -982,7 +1108,7 @@ $("capacity").onchange=updateCapacityPlan;
 $("openCreate").onclick=()=>showSetup("create");
 $("openJoin").onclick=()=>showSetup("join");
 $("back").onclick=()=>{show("home");message()};
-$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。1試合10〜25商品。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。初期所持金5000pt、3品まで落札。公開10秒後に入札開始、鑑定60秒、入札120秒。上限2500pt。100〜1000pt加算、終盤の入札で残り20秒に延長。\nチーム専用チャットで情報を共有。全体チャットでは参加者全員と会話できます。\n最後に商品の合計価値が最も高いチームが勝利。");
+$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。1試合10〜25商品。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。初期所持金5000pt、3品まで落札。公開10秒後に入札開始、鑑定60秒、入札120秒。上限2500pt。100〜1000pt加算、終盤の入札で残り20秒に延長。\nチーム専用チャットで情報を共有。全体チャットでは参加者全員と会話できます。\n30種類の実物画像、各7パターン（本物2・偽物5）。最後に落札した商品の合計価値が最も高いチームが勝利。同点は引き分け。売れ残った商品は価値非公開。");
 $("practice").onclick=()=>{message();show("practiceScreen");practiceShuffle()};
 $("practiceCapacity").onchange=practiceShuffle;
 $("practiceShuffle").onclick=practiceShuffle;
@@ -994,7 +1120,7 @@ for(const prefix of ["online","practice"]){
   $(prefix+"ChatAll").onclick=()=>switchChatChannel(prefix,"all");
 }
 $("practiceNext").onclick=()=>{practiceOffset+=10000;practiceTick()};
-$("practiceBack").onclick=()=>{practiceRoom=null;practiceClaims={};practiceChats={};practiceAuctions={};practiceOffset=0;resetChatChannel("practice");$("practiceChatInput").value="";show("home");message()};
+$("practiceBack").onclick=()=>{practiceRoom=null;practiceVariants={};practiceResultKey="";$("practiceResult").hidden=true;practiceClaims={};practiceChats={};practiceAuctions={};practiceOffset=0;resetChatChannel("practice");$("practiceChatInput").value="";show("home");message()};
 $("setupForm").onsubmit=e=>{
   e.preventDefault();
   action(async()=>{
