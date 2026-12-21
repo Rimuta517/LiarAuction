@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>嘘つきオークション</title>
+
 <style>
 * {
   box-sizing: border-box;
@@ -67,12 +68,29 @@ button {
   font-weight: bold;
 }
 .version {
-  margin-top: 35px;
+  margin-top: 15px;
   color: #888888;
   font-size: 12px;
 }
+.status {
+  margin-top: 25px;
+  font-size: 14px;
+  color: #eab308;
+}
+.success {
+  color: #4ade80;
+}
+.error {
+  color: #f87171;
+}
+#errorMessage {
+  font-size: 12px;
+  color: #f87171;
+  overflow-wrap: anywhere;
+}
 </style>
 </head>
+
 <body>
 
 <main>
@@ -105,8 +123,14 @@ button {
     練習モード
   </button>
 
+  <div id="status" class="status">
+    ● サーバー接続中...
+  </div>
+
+  <p id="errorMessage"></p>
+
   <div class="version">
-    Version 0.0.1
+    Version 0.0.2
   </div>
 </main>
 
@@ -128,6 +152,107 @@ function showRules() {
 }
 </script>
 
+<script type="module">
+
+const status = document.getElementById("status");
+const errorMessage = document.getElementById("errorMessage");
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCIvIhzfYAjCV4fT4HgWVgOxmlzd-Q-NRo",
+  authDomain: "liarauction.firebaseapp.com",
+  databaseURL: "https://liarauction-default-rtdb.asia-southeast1.firebasedatabase.app/",
+  projectId: "liarauction",
+  storageBucket: "liarauction.firebasestorage.app",
+  messagingSenderId: "72470823555",
+  appId: "1:72470823555:web:089425108831e49dfe11b6"
+};
+
+async function connectFirebase() {
+
+  let timeoutId;
+
+  try {
+
+    const test = async () => {
+
+      const { initializeApp } = await import(
+        "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js"
+      );
+
+      const {
+        getAuth,
+        signInAnonymously
+      } = await import(
+        "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js"
+      );
+
+      const {
+        getDatabase,
+        ref,
+        set,
+        get,
+        remove
+      } = await import(
+        "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js"
+      );
+
+      const app = initializeApp(firebaseConfig);
+      const auth = getAuth(app);
+      const database = getDatabase(app);
+
+      status.textContent = "● 匿名認証中...";
+
+      const result = await signInAnonymously(auth);
+      const uid = result.user.uid;
+
+      status.textContent = "● データベース通信確認中...";
+
+      const testRef = ref(
+        database,
+        "connectionTest/" + uid
+      );
+
+      await set(testRef, true);
+
+      const snapshot = await get(testRef);
+
+      if (snapshot.val() !== true) {
+        throw new Error("データの読み込みに失敗しました。");
+      }
+
+      await remove(testRef);
+    };
+
+    await Promise.race([
+      test(),
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error("接続がタイムアウトしました。"));
+        }, 20000);
+      })
+    ]);
+
+    status.textContent = "● サーバー接続成功";
+    status.className = "status success";
+
+  } catch (error) {
+
+    status.textContent = "● サーバー接続失敗";
+    status.className = "status error";
+
+    errorMessage.textContent =
+      error.code || error.message;
+
+    console.error(error);
+
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+connectFirebase();
+
+</script>
+
 </body>
 </html>
-
