@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>嘘つきオークション</title>
 <style>
 *{box-sizing:border-box}
@@ -90,6 +90,92 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 .result-item strong{display:block;color:#eee}
 .result-item p{margin:5px 0;font-size:13px;color:#c9c9c9}
 .result-head{border-radius:14px;padding:14px;background:#382e1e;border:1px solid #b99a59;margin:14px 0}
+.connection-card{border:1px solid #4f6764;background:#192322;text-align:left;padding:12px;border-radius:10px;margin:12px 0}
+.connection-card p{font-size:13px;margin:3px 0;line-height:1.5}
+.connection-card .connected{color:#86efac}.connection-card .reconnecting{color:#facc75}
+.connection-card button{padding:10px;font-size:14px}
+.presence-row{font-size:12px;display:flex;justify-content:space-between;gap:8px;border-top:1px solid #34423f;padding:7px 0;overflow-wrap:anywhere}
+/* STEP13: compact, touch-first auction room. */
+:root{color-scheme:dark;--ink:#11181b;--panel:#192328;--edge:#3b4b4d;--gold:#dfbd78;--dim:#a6b4b6;--cream:#f4ecdc;--green:#83c1a4}
+body{background:radial-gradient(ellipse at 50% 0%,#263234 0%,#121a1e 56%,#0d1418 100%);align-items:flex-start;color:var(--cream);min-height:100dvh}
+main{max-width:620px;padding:calc(16px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));min-width:0}
+#home{max-width:420px;margin:auto;padding-top:clamp(24px,11vh,100px)}
+#home .logo{height:76px;width:76px;border:1px solid #9c8251;border-radius:50%;display:grid;place-items:center;margin:0 auto 20px;background:#1c292c;font-size:39px}
+#home h1{font-family:Georgia,"Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.06em;font-size:clamp(25px,7vw,36px);font-weight:700;margin-top:14px}
+#home .english{font:600 12px Georgia,serif;letter-spacing:4px}
+#home .players{color:var(--dim);margin:26px 0 16px;font-size:14px}
+#home button{min-height:52px;font-weight:650}
+button,input,select,textarea{font-size:16px}
+button{touch-action:manipulation;min-height:44px;transition:background-color .12s,border-color .12s}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #f4cf85;outline-offset:2px}
+button:active:not(:disabled){filter:brightness(1.12)}
+.primary,.auction-card .auction-open{background:var(--gold);border-color:var(--gold);color:#171a1a}
+.card,.role-badge,.product-card,.result-card,.connection-card,.team-chat,.appraisal-panel,.auction-card{border-radius:13px;background:var(--panel);border:1px solid var(--edge)}
+.product-card,.auction-card,.appraisal-panel,.team-chat{margin:10px 0;padding:15px}
+.product-card h3{font-size:22px;line-height:1.4;margin:10px 0 5px}
+.product-visual{height:clamp(195px,35vh,280px);background:#eae6dd;color:#344041;text-align:center;border-radius:9px}
+.product-visual span{font-size:15px}
+.product-source{font-size:11px;overflow-wrap:anywhere}
+.product-description{font-size:15px;line-height:1.6}
+.product-secret{margin-top:8px}
+.gamebar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:#121c21;border:1px solid #465353;border-radius:13px;padding:10px 9px 8px;box-shadow:0 5px 12px #0006;text-align:left;margin-bottom:9px}
+.gamebar .hud-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:var(--dim)}
+.hud-role{font-size:13px;font-weight:750;color:var(--gold);overflow-wrap:anywhere;min-width:0}
+.hud-connection{flex-shrink:0;color:var(--green);font-size:11px}
+.hud-title{font-size:15px;font-weight:750;line-height:1.4;margin:5px 0 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--cream)}
+.hud-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.hud-stat{min-width:0;padding:8px 5px;background:#233033;border-radius:8px;text-align:center;color:#b4c1bd;font-size:10px}
+.hud-stat strong{display:block;margin-top:3px;color:#f8e6bc;font-size:clamp(15px,4.4vw,21px);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hud-stat.urgent strong{color:#ff9b84}
+.hud-meta{display:flex;justify-content:space-between;gap:5px;color:#bdc9c6;font-size:11px;margin:7px 2px}
+.game-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:7px}
+.game-tabs button{margin:0;padding:9px 2px;min-height:44px;border-radius:8px;border-color:transparent;background:#222f34;color:#cbd5d5;font-size:13px;font-weight:700;white-space:nowrap}
+.game-tabs button[aria-pressed="true"]{background:#e0c183;border-color:#e0c183;color:#152022}
+.hud-notice{color:#ffd1b9;background:#4b2b24;border-radius:7px;padding:7px;font-size:12px;overflow-wrap:anywhere;margin-top:7px}
+[data-game="on"][data-tab="product"] .game-pane:not(.pane-product),
+[data-game="on"][data-tab="auction"] .game-pane:not(.pane-auction),
+[data-game="on"][data-tab="appraisal"] .game-pane:not(.pane-appraisal),
+[data-game="on"][data-tab="chat"] .game-pane:not(.pane-chat),
+[data-game="on"][data-tab="details"] .game-pane:not(.pane-details){display:none!important}
+[data-game="on"] .before-match{display:none!important}
+[data-game="result"] .before-match{display:none!important}
+[data-game="result"] .gamebar{display:none!important}
+[data-game="result"] .room-meta{display:none!important}
+.room-meta{margin-bottom:10px}
+.practice-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:end;margin:4px 0 9px;text-align:left}
+.practice-tools label{font-size:11px;margin:0 0 4px}
+.practice-tools select{width:100%;margin:0;padding:9px 7px;border-color:var(--edge);min-height:44px}
+.practice-tools button{width:auto;margin:0;min-height:44px;padding:9px 11px;font-size:13px}
+.practice-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.practice-actions button{margin:0;font-size:12px;min-height:44px;padding:9px 5px}
+.practice-config{background:#18262a;border-radius:10px;padding:10px 12px;margin:10px 0;text-align:left;border:1px solid var(--edge)}
+.practice-config summary{cursor:pointer;color:#c8d6d2;font-size:14px;min-height:35px;display:flex;align-items:center}
+.auction-card .auction-amount{font-size:32px}
+.bid-controls:empty{display:none}
+.bid-controls{background:#222f33;padding:10px;border-radius:9px;margin:12px 0;border:1px solid #38464a}
+.bid-controls label{margin:0 0 6px;font-size:14px}
+.bid-controls input{margin:0 0 7px;font-size:18px;font-weight:bold;font-variant-numeric:tabular-nums}
+.bid-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bid-presets button{margin:0;padding:10px 4px;font-size:14px;border-color:#697e80;background:#172629;min-height:44px}
+.bid-preview{color:#c4d5d1;font-size:13px;line-height:1.5;margin:8px 0 0}
+.bid-invalid{color:#ffac99}
+.bid-controls .auction-open{font-size:17px;min-height:49px;margin:8px 0 0}
+.bid-controls .auction-close{margin:4px 0;font-weight:bold}
+.hint-grid button{min-height:48px;font-size:15px}
+.hint-result button{min-height:44px;font-size:14px}
+.chat-list{min-height:180px;max-height:clamp(180px,39dvh,340px)}
+.chat-form{align-items:stretch}
+.chat-send{align-self:flex-end}
+.result-head{background:#27342e;border:1px solid #8b8157}
+.result-card.winner{background:#2c352e;border:2px solid var(--gold)}
+#rulesScreen{text-align:left}.rule-block{background:var(--panel);border:1px solid var(--edge);padding:14px;border-radius:12px;margin:12px 0}
+.rule-block h3{margin:0 0 12px;font-size:17px;color:var(--gold)}
+.rule-block p,.rule-block li{font-size:14px;color:#e4ebe7;line-height:1.7}
+.rule-block ul{padding-left:20px;margin:0}
+#status{font-size:12px;color:#b7c3c0;margin:17px 0 0}
+#message{min-height:0;margin:9px 0}.version{margin:8px 0;color:#a3a8a8}
+@media(max-width:360px){main{padding-left:8px;padding-right:8px}.gamebar{padding:8px 6px}.game-tabs{gap:3px}.game-tabs button{font-size:12px}.hud-stat strong{font-size:14px}.product-card,.auction-card,.team-chat,.appraisal-panel{padding:12px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -134,23 +220,41 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 </section>
 
 <section id="lobby" hidden>
-<h2>オンラインロビー</h2>
+<div id="onlineGamebar" class="gamebar" hidden>
+<div class="hud-top"><span id="onlineHudRole" class="hud-role"></span><span id="onlineHudConnection" class="hud-connection"></span></div>
+<div id="onlineHudTitle" class="hud-title"></div>
+<div class="hud-stats">
+<div id="onlineHudTimerCard" class="hud-stat"><span id="onlineHudTimerLabel">残り時間</span><strong id="onlineHudTimer">--</strong></div>
+<div class="hud-stat">最高入札<strong id="onlineHudBid">--</strong></div>
+<div class="hud-stat">所持金<strong id="onlineHudWallet">--</strong></div>
+</div>
+<div class="hud-meta"><span id="onlineHudHint"></span><span id="onlineHudItems"></span></div>
+<nav class="game-tabs" aria-label="対戦画面の切り替え"><button type="button" id="onlineTabProduct" aria-pressed="true">商品</button><button type="button" id="onlineTabAuction" aria-pressed="false">競売</button><button type="button" id="onlineTabAppraisal" aria-pressed="false">鑑定</button><button type="button" id="onlineTabChat" aria-pressed="false">チャット</button><button type="button" id="onlineTabDetails" aria-pressed="false">詳細</button></nav>
+<p id="onlineHudNotice" class="hud-notice" hidden></p>
+</div>
+<section id="onlineResult" hidden aria-live="polite"></section>
+<div class="room-meta game-pane pane-details"><h2>オンラインロビー</h2>
 <p class="muted">ルームコード</p>
 <div class="code" id="roomCode"></div>
-<button id="copyCode">コードをコピー</button>
+<button id="copyCode">コードをコピー</button></div>
+<div id="connectionPanel" class="connection-card game-pane pane-details" aria-live="polite">
+<p id="roomConnection" class="reconnecting">ルーム接続中…</p>
+<p id="presenceSummary" class="note"></p>
+<div id="presenceList" hidden></div>
+<button id="retryRoom" type="button" hidden>ルーム情報を再読込</button>
+</div>
 <div id="waitingContent">
 <h3 id="count">参加者</h3>
 <p id="teamPlan" class="muted"></p>
 <div id="playerList"></div>
 <p id="lobbyState" class="muted"></p>
 </div>
-<section id="onlineResult" hidden aria-live="polite"></section>
-<div id="productPanel" hidden aria-live="polite"></div>
-<div id="onlineAuctionPanel" hidden></div>
+<div id="productPanel" class="game-pane pane-product" hidden aria-live="polite"></div>
+<div id="onlineAuctionPanel" class="game-pane pane-auction" hidden></div>
 
-<div id="rolePanel" hidden aria-live="polite"></div>
-<div id="appraisalPanel" hidden aria-live="polite"></div>
-<section id="onlineChatPanel" class="team-chat" hidden>
+<div id="rolePanel" class="game-pane pane-details" hidden aria-live="polite"></div>
+<div id="appraisalPanel" class="game-pane pane-appraisal" hidden aria-live="polite"></div>
+<section id="onlineChatPanel" class="team-chat game-pane pane-chat" hidden>
 <h3 id="onlineChatTitle">チーム専用チャット</h3>
 <div class="chat-tabs" role="group" aria-label="チャットの送信先">
 <button id="onlineChatTeam" type="button" aria-pressed="true">🔒 チーム専用</button>
@@ -164,12 +268,26 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 </form>
 </section>
 <button id="start" class="primary" hidden disabled>ゲーム開始</button>
-<button id="reset" hidden>待機に戻す</button>
-<button id="leave">ルームから退出</button>
+<button id="reset" class="game-pane pane-details" hidden>待機に戻す</button>
+<button id="leave" class="game-pane pane-details">ルームから退出</button>
 </section>
 
 <section id="practiceScreen" hidden>
-<h2>練習モード</h2>
+<div id="practiceGamebar" class="gamebar" hidden>
+<div class="hud-top"><span id="practiceHudRole" class="hud-role"></span><span id="practiceHudConnection" class="hud-connection"></span></div>
+<div id="practiceHudTitle" class="hud-title"></div>
+<div class="hud-stats">
+<div id="practiceHudTimerCard" class="hud-stat"><span id="practiceHudTimerLabel">残り時間</span><strong id="practiceHudTimer">--</strong></div>
+<div class="hud-stat">最高入札<strong id="practiceHudBid">--</strong></div>
+<div class="hud-stat">所持金<strong id="practiceHudWallet">--</strong></div>
+</div>
+<div class="hud-meta"><span id="practiceHudHint"></span><span id="practiceHudItems"></span></div>
+<nav class="game-tabs" aria-label="対戦画面の切り替え"><button type="button" id="practiceTabProduct" aria-pressed="true">商品</button><button type="button" id="practiceTabAuction" aria-pressed="false">競売</button><button type="button" id="practiceTabAppraisal" aria-pressed="false">鑑定</button><button type="button" id="practiceTabChat" aria-pressed="false">チャット</button><button type="button" id="practiceTabDetails" aria-pressed="false">詳細</button></nav>
+<p id="practiceHudNotice" class="hud-notice" hidden></p>
+</div>
+<h2 class="before-match">練習モード</h2>
+<section id="practiceResult" hidden aria-live="polite"></section>
+<details class="practice-config game-pane pane-details"><summary>練習設定・シャッフル</summary>
 <p class="note">1台で商品説明・チーム編成を確認できます。実際のオンライン対戦には影響しません。</p>
 <label for="practiceCapacity">参加人数</label>
 <select id="practiceCapacity">
@@ -181,16 +299,14 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <option value="9">9人（4チーム）</option>
 <option value="10">10人（5チーム）</option>
 </select>
-<button id="practiceShuffle" class="primary">編成・出品順をシャッフル</button>
-<section id="practiceResult" hidden aria-live="polite"></section>
-<div id="practiceProduct" aria-live="polite"></div>
-<div id="practiceAuctionPanel"></div>
-<button id="practiceNext">練習用：時間を10秒進める</button>
-<label for="practiceView">確認するプレイヤー</label>
-<select id="practiceView"></select>
-<div id="practiceRole"></div>
-<div id="practiceAppraisal"></div>
-<section id="practiceChatPanel" class="team-chat">
+<button id="practiceShuffle" class="primary">編成・出品順をシャッフル</button></details>
+<div class="practice-tools"><div><label for="practiceView">確認するプレイヤー（練習）</label><select id="practiceView"></select></div><button id="practiceBackShort" type="button">終了</button></div>
+<div class="practice-actions"><button id="practiceNext">時間 +10秒</button><button id="practiceSkip">次の段階へ</button></div>
+<div id="practiceProduct" class="game-pane pane-product" aria-live="polite"></div>
+<div id="practiceAuctionPanel" class="game-pane pane-auction"></div>
+<div id="practiceRole" class="game-pane pane-details"></div>
+<div id="practiceAppraisal" class="game-pane pane-appraisal"></div>
+<section id="practiceChatPanel" class="team-chat game-pane pane-chat">
 <h3 id="practiceChatTitle">チーム専用チャット</h3>
 <div class="chat-tabs" role="group" aria-label="チャットの送信先">
 <button id="practiceChatTeam" type="button" aria-pressed="true">🔒 チーム専用</button>
@@ -203,19 +319,27 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <button id="practiceChatSend" class="chat-send" type="submit">送信</button>
 </form>
 </section>
-<div id="practiceAll"></div>
-<button id="practiceBack">タイトルへ戻る</button>
+<div id="practiceAll" class="game-pane pane-details"></div>
+<button id="practiceBack" class="game-pane pane-details">タイトルへ戻る</button>
 </section>
 
+<section id="rulesScreen" hidden><h2>遊び方</h2>
+<div class="rule-block"><h3>チームと役割</h3><ul><li>4〜10人・2〜5チーム。奇数人数のときは1チームだけ3人。</li><li>競売者は各チーム1人。鑑定者は1人なら2ヒント、2人なら各1ヒント。</li><li>全体チャットとチーム専用チャットを切り替えられます。</li></ul></div>
+<div class="rule-block"><h3>鑑定と競売</h3><ul><li>1試合は10〜25商品。各商品は本物2種と偽物5種からランダム。</li><li>商品公開から60秒間鑑定可能。10秒後から入札開始、入札は120秒。終了間際の新規入札で残り20秒に延長。</li><li>チーム初期5,000pt、落札上限3品。100〜1,000ptの加算で入札し、上限は2,500pt。</li><li>2チーム以上が2,500ptで競合したら該当チームは除外。最高の有効入札で落札。</li><li>鑑定者全員が見送ればチームは辞退。全チームが辞退・入札なしなら売れ残り。</li></ul></div>
+<div class="rule-block"><h3>結果と復帰</h3><p>落札品の本当の価値の合計で勝敗を決定。同点は引き分け。残額に影響はなく、売れ残った商品の価値は非公開です。</p><p>同じブラウザで再読み込みすると参加中のルームへ復帰できます。切断中も時間は進みます。</p></div>
+<button id="rulesBack" class="primary">タイトルへ戻る</button>
+</section>
 <div id="status" role="status">● サーバー接続中...</div>
 <p id="message" role="alert"></p>
-<div class="version">Version 0.3.0</div>
+<div class="version">Version 0.5.0</div>
 </main>
 
 <script type="module">
 const $ = id => document.getElementById(id);
 let db, uid, api, online=false, busy=false, mode="create";
 let currentCode="", room=null, unsubscribe=null;
+let roomSyncReady=false,roomSession=null,roomError="",presenceView=null;
+const roomReady=()=>!!(online&&roomSyncReady&&room&&currentCode&&mine(room));
 const capacities=[4,5,6,7,8,9,10];
 const lobbyPath="lobbiesV10/";
 const sessionKey="liarAuction.room.v10";
@@ -223,6 +347,7 @@ const activePath="activeRoomsV10/";
 const claimsPath="appraisalsV10/";
 const chatPath="teamChatsV10/";
 const auctionPath="auctionsV10/";
+const presencePath="presenceV10/";
 const CHAT_MAX=180;
 const CHAT_WINDOW=60;
 
@@ -303,7 +428,46 @@ function currentProduct(session){
   const id=session.lots?.[session.currentLot];
   return PRODUCT_CATALOG[id]||null;
 }
-function renderProductPanel(container,session){
+const paneNames=["product","auction","appraisal","chat","details"];
+const paneState={online:{match:"",tab:"product",state:""},practice:{match:"",tab:"product",state:""}};
+function gameRoot(prefix){return $(prefix==="online"?"lobby":"practiceScreen")}
+function choosePane(prefix,pane,scroll=true){
+  if(!paneNames.includes(pane))return;
+  paneState[prefix].tab=pane;gameRoot(prefix).setAttribute("data-tab",pane);
+  for(const name of paneNames)$(prefix+"Tab"+name[0].toUpperCase()+name.slice(1)).setAttribute("aria-pressed",String(name===pane));
+  if(scroll&&typeof window!=="undefined")window.scrollTo({top:0,behavior:"auto"});
+}
+function matchLayout(prefix,r,finished=false){
+  const state=paneState[prefix],started=r?.session?.state==="started",mode=finished?"result":started?"on":"";
+  const root=gameRoot(prefix);root.setAttribute("data-game",mode);
+  $(prefix+"Gamebar").hidden=mode!=="on";
+  if(started&&state.match!==r.session.matchId){state.match=r.session.matchId;choosePane(prefix,"product",false)}
+  if(!started){state.match="";choosePane(prefix,"product",false)}
+  if(finished&&state.state!=="result"&&typeof window!=="undefined")window.scrollTo({top:0,behavior:"auto"});
+  state.state=mode;
+}
+function hudSet(prefix,key,value){const el=$(prefix+"Hud"+key);if(el.textContent!==String(value))el.textContent=String(value)}
+function timeLabel(ms){const s=seconds(ms);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function updateHUD(prefix,r,slot,a,now){
+  if(!r||r.session?.state!=="started"||paneState[prefix].state==="result")return;
+  const me=decodeRoles(r).find(x=>x.slot===slot),item=currentProduct(r.session),isOnline=prefix==="online";
+  const connected=!isOnline||roomReady();
+  hudSet(prefix,"Role",me?teamLabel(me.team)+" · "+roleLabel(me.role):"役割確認中");
+  hudSet(prefix,"Connection",isOnline?(connected?"● 接続済み":"● 復帰待ち"):"練習");
+  $(prefix+"HudConnection").style.color=connected?"#83c1a4":"#facc75";
+  hudSet(prefix,"Title","LOT "+String(lotIndex(r.session)+1).padStart(2,"0")+"/"+lotCount(r.session)+"　"+(item?.title||"商品準備中"));
+  const wallet=a&&me?settled(a,me.team):null;
+  hudSet(prefix,"Bid",a?Number(a.top).toLocaleString("ja-JP")+"pt":"--");
+  hudSet(prefix,"Wallet",wallet?Number(wallet.cash).toLocaleString("ja-JP")+"pt":"--");
+  hudSet(prefix,"Items",wallet?"落札 "+wallet.count+"/3品":"落札 --/3品");
+  const close=a?.phase==="closed",reveal=a&&!close&&now<a.startedAt+REVEAL_MS;
+  const until=a?(close?a.closedAt+RESULT_MS:reveal?a.startedAt+REVEAL_MS:deadline(a))-now:0;
+  hudSet(prefix,"TimerLabel",!connected?"通信待ち":!a?"準備中":close?"次の商品まで":reveal?"入札開始まで":"入札残り");
+  hudSet(prefix,"Timer",connected&&a?timeLabel(until):"--");
+  $(prefix+"HudTimerCard").className="hud-stat"+(connected&&a&&seconds(until)<=20?" urgent":"");
+  hudSet(prefix,"Hint",a&&a.phase==="open"?"鑑定残り "+timeLabel(a.startedAt+APPRAISE_MS-now):"鑑定終了");
+}
+function renderProductPanel(container,session,prefix,role){
   container.replaceChildren();
   const item=currentProduct(session);
   if(!item){addText(container,"p","商品データを取得できません。","note");return}
@@ -318,6 +482,10 @@ function renderProductPanel(container,session){
   addText(card,"div",item.category,"product-category");
   addText(card,"p",item.description,"product-description");
   addText(card,"div","🔒 本当の価値：非公開","product-secret");
+  if(prefix){
+    const target=role==="appraiser"?"appraisal":"auction";
+    const go=addText(card,"button",role==="appraiser"?"鑑定画面へ":"競売画面へ","primary");go.type="button";go.onclick=()=>choosePane(prefix,target);
+  }
 }
 function renderTeamRows(container,r,entries,selfSlot){
   for(const entry of entries){
@@ -413,8 +581,8 @@ function isCurrentHint(ctx,view){
 function paintOnlineHint(ctx,view){
   if(!isCurrentHint(ctx,view))return;
   renderAppraisal($("appraisalPanel"),ctx.me,view.claim,view.results,{
-    loading:view.loading,disabled:!online||!!view.error||!view.loaded||!appraisalAllowed(onlineAuction(),clock()),
-    offline:!online,error:!online?"接続待ちです。":view.error,
+    loading:view.loading,disabled:!roomReady()||!!view.error||!view.loaded||!appraisalAllowed(onlineAuction(),clock()),
+    offline:!roomReady(),error:!roomReady()?"接続・復帰待ちです。":view.error,
     onChoose:field=>syncOnlineHint(ctx,field),
     onShare:(key,value)=>{if(isCurrentHint(ctx,view))fillChatDraft("online",key,value)},
     onRetry:()=>syncOnlineHint(ctx)
@@ -431,17 +599,17 @@ function renderOnlineAppraisal(){
   }
   if(onlineHint?.key!==ctx.key)onlineHint={key:ctx.key,claim:{},results:{},loaded:false,loading:false,error:""};
   const view=onlineHint;paintOnlineHint(ctx,view);
-  if(online&&!view.loaded&&!view.loading&&!view.error)syncOnlineHint(ctx);
+  if(roomReady()&&!view.loaded&&!view.loading&&!view.error)syncOnlineHint(ctx);
 }
 async function syncOnlineHint(ctx,field=null){
   const view=onlineHint;
-  if(!view||!isCurrentHint(ctx,view)||!online||view.loading)return;
+  if(!view||!isCurrentHint(ctx,view)||!roomReady()||view.loading)return;
   if(field!==null&&(!appraisalAllowed(onlineAuction(),clock())||!addClaim(view.claim,field,ctx.me.hints)))return;
   view.loading=true;view.error="";paintOnlineHint(ctx,view);
   try{
     // The pointer contains only a validated room code and the caller's slot.
     await api.set(api.ref(db,activePath+uid),{code:ctx.code,slot:ctx.slot});
-    if(!isCurrentHint(ctx,view))return;
+    if(!isCurrentHint(ctx,view)||!roomReady())return;
     const claimRef=api.ref(db,claimsPath+ctx.code+"/"+ctx.match+"/"+ctx.lot+"/"+ctx.slot);
     if(field!==null){
       // Atomic transaction: two tabs cannot spend the same hint quota twice.
@@ -565,6 +733,7 @@ function fillChatDraft(prefix,key,value){
     return;
   }
   field.value=combined;
+  choosePane(prefix,"chat");
   $(prefix+"ChatStatus").textContent="鑑定結果を入力しました。編集して送信できます。";
   if(typeof field.scrollIntoView==="function")field.scrollIntoView({block:"center",behavior:"smooth"});
 }
@@ -596,9 +765,9 @@ function clearOnlineChat(){
 function currentChat(ctx,view){return chatView===view&&onlineChatContext()?.key===ctx.key}
 function paintChatStatus(ctx,view){
   if(!currentChat(ctx,view))return;
-  $("onlineChatStatus").textContent=view.error||(!online?"接続待ち…":view.pending?"送信中…":view.loaded?chatAudience(ctx)+" · 最新"+CHAT_WINDOW+"件を表示":"チャットを読み込み中…");
-  $("onlineChatSend").disabled=!online||view.pending||!view.loaded;
-  $("onlineChatInput").disabled=!online;
+  $("onlineChatStatus").textContent=(!roomReady()?"接続・復帰待ち…":view.error)|| (view.pending?"送信中…":view.loaded?chatAudience(ctx)+" · 最新"+CHAT_WINDOW+"件を表示":"チャットを読み込み中…");
+  $("onlineChatSend").disabled=!roomReady()||view.pending||!view.loaded;
+  $("onlineChatInput").disabled=!roomReady();
   $("onlineChatTeam").disabled=view.pending;
   $("onlineChatAll").disabled=view.pending;
 }
@@ -608,6 +777,11 @@ function updateOnlineChat(){
   syncChatChannel("online",base);
   const ctx=onlineChatContext();
   paintChatChannel("online",ctx);
+  if(!roomReady()){
+    $("onlineChatSend").disabled=true;$("onlineChatInput").disabled=true;
+    if(chatView&&currentChat(ctx,chatView))paintChatStatus(ctx,chatView);
+    return;
+  }
   if(chatView?.key!==ctx.key){
     detachOnlineChat();
     $("onlineChatPanel").hidden=false;
@@ -631,7 +805,7 @@ function updateOnlineChat(){
 }
 async function sendOnlineChat(){
   const ctx=onlineChatContext(),view=chatView,field=$("onlineChatInput"),text=cleanChatText(field.value);
-  if(!ctx||!view||!currentChat(ctx,view)||!text||!online||view.pending||!view.loaded)return;
+  if(!ctx||!view||!currentChat(ctx,view)||!text||!roomReady()||view.pending||!view.loaded)return;
   const original=field.value;
   view.pending=true;view.error="";paintChatStatus(ctx,view);
   try{
@@ -715,7 +889,7 @@ function updateAuctionClock(prefix,a,now){
   el.textContent="鑑定 残り"+seconds(a.startedAt+APPRAISE_MS-now)+"秒 ／ "+(now<a.startedAt+REVEAL_MS?"入札開始まで "+seconds(a.startedAt+REVEAL_MS-now)+"秒":"入札 残り"+seconds(deadline(a)-now)+"秒");
 }
 function renderTimedAuction(prefix,r,slot,a,opts){
-  const container=$(prefix+"AuctionPanel");container.replaceChildren();
+  const container=$(prefix+"AuctionPanel");container.replaceChildren();updateHUD(prefix,r,slot,a,opts.now);
   const card=document.createElement("section");card.className="auction-card";container.append(card);
   const me=decodeRoles(r).find(x=>x.slot===slot), now=opts.now;
   addText(card,"h3","オークション");
@@ -737,6 +911,7 @@ function renderTimedAuction(prefix,r,slot,a,opts){
   const leader=leadingTeam(a);
   addText(card,"div",a.phase==="closed"?(a.winner<0?"見送り・落札なし":teamLabel(a.winner)+" が "+fmt(a.top)+" で落札"):(leader<0?"有効な入札なし":"現在の最高入札： "+teamLabel(leader)),"auction-leader");
   if(capConflict(a))addText(card,"p","2,500ptが競合しました。上限価格で入札したチームは落札対象外です。","auction-note");
+  const controls=addText(card,"div","","bid-controls");
   for(let i=0;i<Math.floor(r.maxPlayers/2);i++){
     const row=document.createElement("div");row.className="card";card.append(row);
     addText(row,"span",teamLabel(i));addText(row,"span",!a["e"+i]?"対象外":a["b"+i]>0?fmt(a["b"+i]):"未入札");
@@ -747,17 +922,31 @@ function renderTimedAuction(prefix,r,slot,a,opts){
   if(!a["e"+t]){addText(card,"p","あなたのチームは今回は落札できません。","auction-note");return}
   if(me.role==="appraiser"){
     const p=position(r,slot);
-    auctionButton(card,a[p]?"見送り済み":"この商品を見送る","auction-close",()=>opts.onAction("pass"),!ready||!!a[p]);
-    addText(card,"p",me.hints===1?"鑑定者2人ともが見送るとチームが辞退します。":"見送りすると、この商品は落札できません。","auction-note");
+    auctionButton(controls,a[p]?"見送り済み":"この商品を見送る","auction-close",()=>opts.onAction("pass"),!ready||!!a[p]);
+    addText(controls,"p",me.hints===1?"鑑定者2人ともが見送るとチームが辞退します。":"見送りすると、この商品は落札できません。","auction-note");
   }else if(now>=a.startedAt+REVEAL_MS){
     if(leader!==t&&a.top<BID_LIMIT){
-      const label=addText(card,"label","加算額（100〜1,000pt）","auction-note");
-      const field=document.createElement("input");field.type="number";field.min="100";field.max="1000";field.step="1";field.inputMode="numeric";field.value=bidDraft[prefix];card.append(field);
-      field.oninput=()=>{bidDraft[prefix]=field.value;button.textContent="入札する "+fmt(a.top+Number(field.value))};
-      const button=auctionButton(card,"入札する "+fmt(a.top+Number(field.value)),"auction-open",()=>opts.onAction("bid",Number(field.value)),!ready||a.top+100>Math.min(wallet.cash,BID_LIMIT));
+      const label=addText(controls,"label","加算額（100〜1,000pt）","auction-note");
+      const field=document.createElement("input");field.id=prefix+"BidAmount";label.htmlFor=field.id;
+      field.type="number";field.min="100";field.max="1000";field.step="1";field.inputMode="numeric";field.value=bidDraft[prefix];controls.append(field);
+      const cap=Math.min(wallet.cash,BID_LIMIT)-a.top;
+      const presets=addText(controls,"div","","bid-presets");
+      const preview=addText(controls,"p","","bid-preview");
+      const button=auctionButton(controls,"入札する","auction-open",()=>opts.onAction("bid",Number(field.value)),true);
+      const refresh=()=>{
+        const v=Number(field.value),valid=field.value.trim()!==""&&Number.isInteger(v)&&v>=100&&v<=1000&&v<=cap&&a.top+v>a["b"+t];
+        bidDraft[prefix]=field.value;
+        button.disabled=!ready||!valid;
+        button.textContent=valid?"入札する "+fmt(a.top+v):"入札する";
+        preview.textContent=valid?"今回の入札額 "+fmt(a.top+v):cap<100?"これ以上は入札できません。":"入力可能な加算額：100〜"+Math.min(1000,cap).toLocaleString("ja-JP")+"pt";
+        preview.className="bid-preview"+(valid?"":" bid-invalid");field.setAttribute("aria-invalid",String(!valid));
+      };
+      field.oninput=refresh;
+      for(const v of [100,500,1000])auctionButton(presets,"+"+v.toLocaleString("ja-JP"),"",()=>{field.value=String(v);refresh()},!ready||v>cap);
+      refresh();
     }
-    if(a.top===BID_LIMIT&&a["b"+t]!==BID_LIMIT)auctionButton(card,"2,500ptで同額入札（競合すると除外）","auction-open",()=>opts.onAction("cap"),!ready||wallet.cash<BID_LIMIT);
-    if(leader===t)addText(card,"p","あなたのチームが最高入札中です。","auction-note");
+    if(a.top===BID_LIMIT&&a["b"+t]!==BID_LIMIT)auctionButton(controls,"2,500ptで同額入札（競合すると除外）","auction-open",()=>opts.onAction("cap"),!ready||wallet.cash<BID_LIMIT);
+    if(leader===t)addText(controls,"p","あなたのチームが最高入札中です。","auction-note");
   }
 }
 let practiceAuctions={},practiceRenderedPhase="",practiceVariants={},practiceResultKey="";
@@ -820,12 +1009,14 @@ function showResults(panel,r,history,results){
 }
 function practiceFinished(){return !!practiceRoom&&matchFinished(practiceRoom,practiceAuctions,practiceClock())}
 function showPracticeResults(){
+  matchLayout("practice",practiceRoom,true);$("practiceSkip").disabled=true;
   for(const id of ["practiceProduct","practiceAuctionPanel","practiceRole","practiceAppraisal"])$(id).hidden=true;
   $("practiceNext").disabled=true;
   if(practiceResultKey===practiceRoom.session.matchId)return;
   practiceResultKey=practiceRoom.session.matchId;
   const results=Object.fromEntries(Object.entries(practiceVariants).filter(([lot])=>practiceAuctions[lot]?.winner>=0).map(([lot,v])=>[lot,v.result]));
   showResults($("practiceResult"),practiceRoom,practiceAuctions,results);
+  auctionButton($("practiceResult"),"もう一度練習する","primary",practiceShuffle);
 }
 function practiceAuction(){return practiceRoom?practiceAuctions[practiceRoom.session.currentLot]||null:null}
 function practiceInit(){
@@ -851,7 +1042,7 @@ function practiceTick(){
     practiceRoom.session.currentLot="l"+(lotIndex(practiceRoom.session)+1);practiceRender();return;
   }
   if(practiceRenderedPhase!==a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS))practiceRender();
-  updateAuctionClock("practice",a,now);
+  updateAuctionClock("practice",a,now);updateHUD("practice",practiceRoom,$("practiceView").value,a,now);
 }
 let auctionView=null,auctionUnsubscribe=null,auctionRenderedPhase="",auctionRetryAt=0;
 function onlineAuctionContext(){
@@ -870,7 +1061,8 @@ function appraisalAllowed(a,now){return !!a&&a.phase==="open"&&now<a.startedAt+A
 let onlineResultView=null;
 function onlineFinished(){return !!auctionView?.loaded&&matchFinished(room,auctionView.history,clock())}
 function paintOnlineResults(){
-  if(!onlineFinished())return false;
+  if(!onlineFinished()||!roomReady())return false;
+  matchLayout("online",room,true);
   const ctx=onlineAuctionContext();if(!ctx)return false;
   for(const id of ["productPanel","onlineAuctionPanel","rolePanel","appraisalPanel"])$(id).hidden=true;
   const panel=$("onlineResult");panel.hidden=false;
@@ -880,7 +1072,7 @@ function paintOnlineResults(){
   const r=room,history=auctionView.history,code=currentCode;
   (async()=>{
     try{
-      if(!online)throw Error("通信に接続できません");
+      if(!roomReady())throw Error("通信に接続できません");
       await api.set(api.ref(db,activePath+uid),{code,slot:ctx.slot});
       const values=await Promise.all(Object.entries(r.session.lots).filter(([lot])=>history[lot]?.winner>=0).map(async([lot,item])=>{
         const variant=r.session.itemInfo?.[item]?.variant;
@@ -905,10 +1097,11 @@ function paintOnlineAuction(){
   if(paintOnlineResults())return;
   const a=onlineAuction(),now=clock();$("onlineAuctionPanel").hidden=false;
   auctionRenderedPhase=a?a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS):"";
-  renderTimedAuction("online",room,ctx.slot,a,{now,history:auctionView.history,disabled:busy||!online||!auctionView.loaded,last:lotIndex(room.session)===lotCount(room.session)-1,onAction:(kind,step)=>changeOnlineAuction(kind,ctx,step,a)});
+  renderTimedAuction("online",room,ctx.slot,a,{now,history:auctionView.history,disabled:busy||!roomReady()||!auctionView.loaded,last:lotIndex(room.session)===lotCount(room.session)-1,onAction:(kind,step)=>changeOnlineAuction(kind,ctx,step,a)});
 }
 function updateOnlineAuction(){
   const ctx=onlineAuctionContext();if(!ctx){clearOnlineAuction();return}
+  if(!roomReady()){paintOnlineAuction();return}
   if(auctionView?.matchKey===ctx.matchKey){paintOnlineAuction();return}
   clearOnlineAuction();const view={matchKey:ctx.matchKey,history:{},loaded:false};auctionView=view;paintOnlineAuction();
   auctionUnsubscribe=api.onValue(api.ref(db,ctx.base),snap=>{
@@ -932,13 +1125,14 @@ function changeOnlineAuction(kind,ctx,step,expected){
 function onlineTick(){
   const ctx=onlineAuctionContext(),a=onlineAuction(),now=clock();
   if(!ctx||!auctionView?.loaded)return;
+  if(!roomReady()){return}
   if(paintOnlineResults())return;
   if(a){
     const phase=a.phase+"/"+(now>=a.startedAt+REVEAL_MS)+"/"+(now>=a.startedAt+APPRAISE_MS);
     if(auctionRenderedPhase!==phase){paintOnlineAuction();renderOnlineAppraisal()}
-    updateAuctionClock("online",a,now);
+    updateAuctionClock("online",a,now);updateHUD("online",room,ctx.slot,a,now);
   }
-  if(!online||busy||!uid||now<auctionRetryAt)return;
+  if(!roomReady()||busy||!uid||now<auctionRetryAt)return;
   if(!a){auctionRetryAt=now+1000;changeOnlineAuction("init",ctx);return}
   if(canClose(a,now)){auctionRetryAt=now+1000;changeOnlineAuction("close",ctx);return}
   if(a.phase==="closed"&&now>=a.closedAt+RESULT_MS&&lotIndex(room.session)<lotCount(room.session)-1){
@@ -950,9 +1144,10 @@ let practiceRoom=null;
 function practiceRender(){
   if(!practiceRoom)return;
   if(practiceFinished()){showPracticeResults();return}
+  matchLayout("practice",practiceRoom);$("practiceSkip").disabled=false;
   $("practiceResult").hidden=true;
   for(const id of ["practiceProduct","practiceAuctionPanel","practiceRole","practiceAppraisal"])$(id).hidden=false;
-  renderProductPanel($("practiceProduct"),practiceRoom.session);
+  renderProductPanel($("practiceProduct"),practiceRoom.session,"practice",decodeRoles(practiceRoom).find(x=>x.slot===$("practiceView").value)?.role);
   renderPracticeAuction();
   $("practiceNext").disabled=false;
   renderRolePanel($("practiceRole"),practiceRoom,$("practiceView").value);
@@ -987,9 +1182,10 @@ function updateCapacityPlan(){
 }
 const saved=key=>{try{return localStorage.getItem(key)||""}catch{return ""}};
 function save(key,value){try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
-function message(text=""){$("message").textContent=text}
+function message(text=""){$("message").textContent=text;const n=$("onlineHudNotice");n.textContent=text;n.hidden=!text}
 function show(screen){
-  for(const id of ["home","setup","lobby","practiceScreen"]) $(id).hidden=id!==screen;
+  for(const id of ["home","setup","lobby","practiceScreen","rulesScreen"]) $(id).hidden=id!==screen;
+  if(typeof window!=="undefined")window.scrollTo({top:0,behavior:"auto"});
 }
 function status(text,color){$("status").textContent="● "+text;$("status").style.color=color}
 function showSetup(next){
@@ -1005,29 +1201,36 @@ function members(r){return Object.entries(r?.slots||{});}
 function mine(r){return members(r).find(([,p])=>p.uid===uid);}
 function updateButtons(){
   const ready=Boolean(uid&&online&&!busy);
+  const inRoomReady=ready&&roomReady();
   $("openCreate").disabled=!ready;
   $("openJoin").disabled=!ready;
   $("practice").disabled=busy;
   $("submit").disabled=!ready;
   $("back").disabled=busy;
-  $("start").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="waiting"&&members(room).length===room.maxPlayers);
-  $("reset").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started");
+  $("start").disabled=!(inRoomReady&&room?.hostUid===uid&&room.session?.state==="waiting"&&members(room).length===room.maxPlayers);
+  $("reset").disabled=!(inRoomReady&&room?.hostUid===uid&&room.session?.state==="started");
   paintOnlineAuction();
-  $("leave").disabled=!ready;
+  $("leave").disabled=!inRoomReady;
+  renderConnectionPanel();
+  if(room?.session?.state==="started")updateHUD("online",room,mine(room)?.[0],onlineAuction(),clock());
 }
 function endRoom(text=""){
+  roomSession=null;roomSyncReady=false;roomError="";
   if(unsubscribe){unsubscribe();unsubscribe=null}
+  stopPresence(true);matchLayout("online",null);
   clearOnlineChat();clearOnlineAuction();room=null;currentCode="";onlineHint=null;save(sessionKey,"");show("home");message(text);updateButtons();
 }
 function renderLobby(){
   const host=room.hostUid===uid;
   const full=members(room).length===room.maxPlayers;
   const started=room.session?.state==="started";
+  matchLayout("online",room,onlineFinished());
   $("waitingContent").hidden=started;
   $("rolePanel").hidden=!started;
   $("productPanel").hidden=!started;
   if(started){
-    renderProductPanel($("productPanel"),room.session);
+    renderProductPanel($("productPanel"),room.session,"online",decodeRoles(room).find(x=>x.slot===mine(room)?.[0])?.role);
+    updateHUD("online",room,mine(room)?.[0],onlineAuction(),clock());
     renderRolePanel($("rolePanel"),room,mine(room)?.[0]);
     addText($("rolePanel"),"p","商品は全員共通です。鑑定者と相談して入札しましょう。","note");
     if(!full)addText($("rolePanel"),"p","退出した参加者がいます。ホストは待機に戻して再編成できます。","note");
@@ -1040,9 +1243,9 @@ function renderLobby(){
     const p=room.slots?.["s"+i];
     const row=document.createElement("div");row.className="card";
     const name=document.createElement("span");
-    const tag=document.createElement("span");
+    const tag=document.createElement("span");tag.id="presenceTags"+i;
     name.textContent=p?p.name+(p.uid===uid?"（自分）":""):"参加待ち...";
-    tag.textContent=i===0?"ホスト（参加者）":p?"参加済み":"";
+    tag.textContent=p?((i===0?"ホスト · ":"")+presenceLabel("s"+i,p.uid)):"";
     row.append(name,tag);list.append(row);
   }
   $("lobbyState").textContent=started?"チーム編成完了":full?"全員そろいました。":"あと "+(room.maxPlayers-members(room).length)+"人";
@@ -1051,17 +1254,145 @@ function renderLobby(){
   $("leave").textContent=host?"ルームを閉じる":"ルームから退出";
   updateButtons();renderOnlineAppraisal();updateOnlineChat();updateOnlineAuction();
 }
-function enterRoom(code){
-  if(unsubscribe)unsubscribe();
-  currentCode=code;save(sessionKey,code);show("lobby");message();
-  unsubscribe=api.onValue(api.ref(db,lobbyPath+code),snap=>{
-    const value=snap.val();
-    if(!value||!mine(value)){endRoom("ルームが閉じられたか、参加情報がありません。");return;}
-    room=value;renderLobby();
-  },err=>{endRoom("ルームの読み込みに失敗しました。 "+err.message)});
+// Presence is per physical connection, not per player. Losing connectivity must
+// never delete a player's seat or their shared game state.
+function presenceLabel(slot,playerUid){
+  if(!roomReady()||!presenceView?.known||presenceView.code!==currentCode)return "確認中";
+  const connections=presenceView.data?.[slot]||{};
+  return Object.values(connections).some(v=>v===playerUid)?"接続中":"切断・復帰待ち";
 }
+function renderConnectionPanel(){
+  if(!currentCode)return;
+  const ready=roomReady(),p=$("roomConnection"),summary=$("presenceSummary"),list=$("presenceList"),retry=$("retryRoom");
+  p.textContent=ready?"● ルーム接続済み":!online?"● 通信切断・自動復帰待ち":roomError?"● ルーム情報を取得できません":"● ルーム復帰中…";
+  p.className=ready?"connected":"reconnecting";
+  retry.hidden=ready||!online;retry.disabled=!online;
+  summary.textContent=!ready?(roomError||"参加枠・役割・所持金は保持されます。復帰まで入札や鑑定はできません。"):"";
+  const started=room?.session?.state==="started";
+  list.hidden=!started;list.replaceChildren();
+  if(!room)return;
+  let count=0;
+  for(const [slot,player] of members(room)){
+    const state=presenceLabel(slot,player.uid);if(state==="接続中")count++;
+    if(started){
+      const row=addText(list,"div","","presence-row");
+      addText(row,"span",player.name+(player.uid===uid?"（自分）":"")+(slot==="s0"?"・ホスト":""));
+      addText(row,"span",state,state==="接続中"?"connected":"reconnecting");
+    }
+    const tag=$("presenceTag"+slot);
+    if(tag)tag.textContent=(slot==="s0"?"ホスト · ":"")+state;
+  }
+  if(ready)summary.textContent=presenceView?.known?"接続 "+count+" / "+members(room).length+"人（通信状況の反映には時間がかかる場合があります）":"参加者の接続状況を確認しています…";
+}
+function stopPresence(remove){
+  const view=presenceView;presenceView=null;
+  if(!view)return;
+  if(view.unsubscribe)view.unsubscribe();
+  if(remove&&online&&view.ref)api.remove(view.ref).catch(e=>console.warn("presence cleanup",e));
+}
+function startPresence(){
+  if(!roomReady())return;
+  const slot=mine(room)[0],code=currentCode;
+  if(presenceView?.code===code&&presenceView.slot===slot)return;
+  stopPresence(true);
+  if(typeof api.onDisconnect!=="function"){return}
+  const view={code,slot,data:{},known:false,ref:null,unsubscribe:null};presenceView=view;
+  view.unsubscribe=api.onValue(api.ref(db,presencePath+code),snap=>{
+    if(presenceView!==view)return;
+    view.data=snap.val()||{};view.known=true;renderConnectionPanel();
+  },err=>{if(presenceView===view){view.known=false;renderConnectionPanel();console.warn("presence read",err)}});
+  view.ref=api.ref(db,presencePath+code+"/"+slot+"/"+newMatchId());
+  (async()=>{
+    try{
+      // Schedule server-side cleanup before declaring this connection online.
+      await api.onDisconnect(view.ref).remove();
+      if(presenceView!==view||!roomReady())return;
+      await api.set(view.ref,uid);
+      if(presenceView!==view&&online)await api.remove(view.ref);
+    }catch(err){if(presenceView===view){view.known=false;renderConnectionPanel();console.warn("presence register",err)}}
+  })();
+}
+function invalidateRoomSync(){
+  roomSyncReady=false;
+  roomSession=null;
+  if(unsubscribe){unsubscribe();unsubscribe=null}
+  stopPresence(false);
+  // Do not repeat in-flight writes. Stale hint reads are ignored; they will be
+  // loaded from the server again when the room snapshot returns.
+  onlineHint=null;
+  if(auctionUnsubscribe){auctionUnsubscribe();auctionUnsubscribe=null}
+  if(auctionView)auctionView.loaded=false;
+  onlineResultView=null;
+  updateButtons();
+  if(room){renderOnlineAppraisal();updateOnlineChat()}
+}
+function subscribeRoom(){
+  if(!currentCode||!online||!uid)return;
+  if(unsubscribe){unsubscribe();unsubscribe=null}
+  roomSyncReady=false;roomError="";
+  const session={code:currentCode,checking:false,verified:false};roomSession=session;
+  updateButtons();
+  const current=()=>roomSession===session&&currentCode===session.code&&online;
+  const accept=value=>{
+    if(!current())return;
+    const wasReady=roomSyncReady;room=value;roomSyncReady=true;roomError="";
+    if(!wasReady){
+      // Reload settlement from its authoritative transaction history. Failed
+      // subscriptions are recreated; an outstanding chat send is not repeated.
+      onlineHint=null;clearOnlineAuction();
+      if(chatView&&!chatView.pending&&(!chatView.loaded||chatView.error))detachOnlineChat();
+      startPresence();
+    }
+    renderLobby();
+  };
+  const fail=err=>{
+    if(!current())return;
+    roomSyncReady=false;session.verified=false;roomError="再接続後も取得できない場合は、ルームコードとFirebaseルールを確認してください。";
+    console.warn("room restore",err);updateButtons();
+    if(room){renderOnlineAppraisal();updateOnlineChat()}
+  };
+  const listener=api.onValue(api.ref(db,lobbyPath+session.code),snap=>{
+    if(!current())return;
+    const value=snap.val();
+    if(session.verified&&!session.checking&&value&&mine(value)){accept(value);return}
+    // Confirm the room through a fresh get on initial entry/reconnect; an
+    // old listener cache or missing snapshot is not proof of departure.
+    if(session.checking)return;
+    session.checking=true;roomSyncReady=false;updateButtons();
+    api.get(api.ref(db,lobbyPath+session.code)).then(latest=>{
+      if(!current())return;
+      const v=latest.val();
+      if(v&&mine(v)){session.verified=true;accept(v)}
+      else endRoom("ルームが閉じられたか、現在のブラウザに参加枠がありません。");
+    }).catch(fail).finally(()=>{session.checking=false});
+  },fail);
+  if(roomSession===session)unsubscribe=listener;else listener();
+}
+function enterRoom(code){
+  if(currentCode!==code){invalidateRoomSync();clearOnlineChat();clearOnlineAuction();room=null;matchLayout("online",null);}
+  currentCode=code;save(sessionKey,code);show("lobby");message();
+  $("roomCode").textContent=code;
+  if(!room){
+    for(const id of ["waitingContent","rolePanel","productPanel","appraisalPanel","onlineAuctionPanel","onlineResult","onlineChatPanel"])$(id).hidden=true;
+    $("start").hidden=true;$("reset").hidden=true;
+  }
+  roomError="";updateButtons();
+  if(online)subscribeRoom();
+}
+function handleTransport(connected){
+  if(connected===online){updateButtons();return}
+  online=connected;
+  if(online){
+    status("サーバー接続成功","#4ade80");
+    if(currentCode)subscribeRoom();else updateButtons();
+  }else{
+    status("サーバー再接続中...","#eab308");
+    invalidateRoomSync();
+  }
+}
+$("retryRoom").onclick=()=>{if(online&&currentCode)subscribeRoom()};
 async function action(fn){
-  if(busy||!online||!uid)return;
+  if(busy||!online||!uid||(currentCode&&!roomReady()))return;
   busy=true;message();updateButtons();
   try{await fn()}catch(err){message(err.message||String(err));console.error(err)}
   finally{busy=false;updateButtons()}
@@ -1108,7 +1439,8 @@ $("capacity").onchange=updateCapacityPlan;
 $("openCreate").onclick=()=>showSetup("create");
 $("openJoin").onclick=()=>showSetup("join");
 $("back").onclick=()=>{show("home");message()};
-$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。1試合10〜25商品。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。初期所持金5000pt、3品まで落札。公開10秒後に入札開始、鑑定60秒、入札120秒。上限2500pt。100〜1000pt加算、終盤の入札で残り20秒に延長。\nチーム専用チャットで情報を共有。全体チャットでは参加者全員と会話できます。\n30種類の実物画像、各7パターン（本物2・偽物5）。最後に落札した商品の合計価値が最も高いチームが勝利。同点は引き分け。売れ残った商品は価値非公開。");
+$("rules").onclick=()=>show("rulesScreen");
+$("rulesBack").onclick=()=>show("home");
 $("practice").onclick=()=>{message();show("practiceScreen");practiceShuffle()};
 $("practiceCapacity").onchange=practiceShuffle;
 $("practiceShuffle").onclick=practiceShuffle;
@@ -1120,7 +1452,15 @@ for(const prefix of ["online","practice"]){
   $(prefix+"ChatAll").onclick=()=>switchChatChannel(prefix,"all");
 }
 $("practiceNext").onclick=()=>{practiceOffset+=10000;practiceTick()};
-$("practiceBack").onclick=()=>{practiceRoom=null;practiceVariants={};practiceResultKey="";$("practiceResult").hidden=true;practiceClaims={};practiceChats={};practiceAuctions={};practiceOffset=0;resetChatChannel("practice");$("practiceChatInput").value="";show("home");message()};
+$("practiceSkip").onclick=()=>{
+  const a=practiceAuction();if(!a||practiceFinished())return;
+  const now=practiceClock();
+  const next=a.phase==="closed"?a.closedAt+RESULT_MS:now<a.startedAt+REVEAL_MS?a.startedAt+REVEAL_MS:now<a.startedAt+APPRAISE_MS?a.startedAt+APPRAISE_MS:deadline(a);
+  practiceOffset+=Math.max(100,next-now+10);practiceTick();
+};
+for(const prefix of ["online","practice"])for(const pane of paneNames)$(prefix+"Tab"+pane[0].toUpperCase()+pane.slice(1)).onclick=()=>choosePane(prefix,pane);
+$("practiceBackShort").onclick=()=>$("practiceBack").onclick();
+$("practiceBack").onclick=()=>{practiceRoom=null;matchLayout("practice",null);practiceVariants={};practiceResultKey="";$("practiceResult").hidden=true;practiceClaims={};practiceChats={};practiceAuctions={};practiceOffset=0;resetChatChannel("practice");$("practiceChatInput").value="";show("home");message()};
 $("setupForm").onsubmit=e=>{
   e.preventDefault();
   action(async()=>{
@@ -1169,18 +1509,16 @@ async function connect(){
       appId:"1:72470823555:web:089425108831e49dfe11b6"
     };
     const {initializeApp}=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js");
-    const {getAuth,signInAnonymously}=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js");
+    const {getAuth,signInAnonymously,setPersistence,browserLocalPersistence}=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js");
     api=await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js");
     const app=initializeApp(config), auth=getAuth(app);
     await auth.authStateReady();
+    try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("ブラウザのログイン保存を利用できません",e)}
     uid=(auth.currentUser|| (await signInAnonymously(auth)).user).uid;
     db=api.getDatabase(app);
     api.onValue(api.ref(db,".info/serverTimeOffset"),s=>{serverOffset=Number(s.val())||0});
     api.onValue(api.ref(db,".info/connected"),s=>{
-      online=s.val()===true;
-      if(online)status("サーバー接続成功","#4ade80");
-      else status("サーバー再接続中...","#eab308");
-      updateButtons();if(room){renderOnlineAppraisal();updateOnlineChat();updateOnlineAuction()}
+      handleTransport(s.val()===true);
     });
     const code=saved(sessionKey);
     if(/^[0-9]{6}$/.test(code))enterRoom(code);
