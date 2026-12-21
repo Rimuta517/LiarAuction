@@ -1,0 +1,133 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>嘘つきオークション</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    ellipse at top, #30291e, #101216 65%
+  );
+  color: #ffffff;
+  font-family: sans-serif;
+}
+main {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px 24px;
+  text-align: center;
+}
+.logo {
+  font-size: 60px;
+}
+.english {
+  color: #d9b96e;
+  letter-spacing: 4px;
+  font-size: 14px;
+}
+h1 {
+  color: #e9d4a3;
+  font-size: 28px;
+  margin: 12px 0;
+}
+.subtitle {
+  color: #aaaaaa;
+  font-size: 13px;
+}
+.players {
+  margin: 30px 0;
+  color: #cccccc;
+  font-size: 14px;
+}
+button {
+  display: block;
+  width: 100%;
+  padding: 17px;
+  margin: 12px 0;
+  border: 1px solid #b99a59;
+  border-radius: 8px;
+  background: #24272e;
+  color: white;
+  font-size: 17px;
+  cursor: pointer;
+}
+.primary {
+  background: #b99a59;
+  color: #111111;
+  font-weight: bold;
+}
+.version {
+  margin-top: 35px;
+  color: #888888;
+  font-size: 12px;
+}
+</style>
+</head>
+<body>
+
+<main>
+  <div class="logo">⚖️</div>
+  <div class="english">LIAR'S AUCTION</div>
+
+  <h1>嘘つきオークション</h1>
+
+  <p class="subtitle">
+    真実を見抜け。価値を見極めろ。
+  </p>
+
+  <p class="players">
+    5・7・9・11人 オンライン対戦
+  </p>
+
+  <button class="primary" onclick="preparing()">
+    ルーム作成
+  </button>
+
+  <button onclick="preparing()">
+    ルーム参加
+  </button>
+
+  <button onclick="showRules()">
+    遊び方
+  </button>
+
+  <button onclick="preparing()">
+    練習モード
+  </button>
+
+  <div class="version">
+    Version 0.0.1
+  </div>
+</main>
+
+<script>
+function preparing() {
+  alert("現在制作中です。");
+}
+
+function showRules() {
+  alert(
+    "【嘘つきオークション】\n\n" +
+    "参加人数：5・7・9・11人\n" +
+    "卸業者：1人\n" +
+    "残りの参加者は2人1組。\n\n" +
+    "鑑定者は商品の情報を2個まで取得できます。\n" +
+    "競売者は鑑定者の指示を受けて入札します。\n\n" +
+    "商品の合計価値が最も高いペアの勝利です。"
+  );
+}
+</script>
+
+</body>
+</html>
+
