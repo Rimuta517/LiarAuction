@@ -30,6 +30,14 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 .appraiser{color:#a6d6ff!important}.bidder{color:#edcc85!important}
 .note{font-size:13px;color:#b9b9b9;line-height:1.55}
 #practiceView{margin-bottom:8px}
+.product-card{border:1px solid #7d693e;border-radius:16px;padding:18px;background:#1d1d21;text-align:left;margin:16px 0;overflow-wrap:anywhere}
+.product-lot{font-size:12px;letter-spacing:2px;color:#d9b96e;font-weight:bold}
+.product-visual{display:flex;justify-content:center;align-items:center;min-height:120px;background:radial-gradient(ellipse,#47402f,#26262a 75%);font-size:62px;border-radius:12px;margin-top:12px}
+.product-card h3{font-size:22px;color:#f2db9f;margin:12px 0 5px}
+.product-category{font-size:12px;color:#bfb7a5}
+.product-description{font-size:15px;line-height:1.65;margin:13px 0;color:#eee}
+.product-secret{display:flex;align-items:center;font-size:13px;color:#c6b996;border-top:1px solid #514b3e;padding-top:11px}
+
 
 </style>
 </head>
@@ -85,6 +93,8 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <div id="playerList"></div>
 <p id="lobbyState" class="muted"></p>
 </div>
+<div id="productPanel" hidden aria-live="polite"></div>
+<button id="advanceLot" hidden disabled>次の商品（テスト用）</button>
 <div id="rolePanel" hidden aria-live="polite"></div>
 <button id="start" class="primary" hidden disabled>ゲーム開始</button>
 <button id="reset" hidden>待機に戻す</button>
@@ -92,8 +102,8 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 </section>
 
 <section id="practiceScreen" hidden>
-<h2>チーム編成テスト</h2>
-<p class="note">1人で役割とヒント回数を確認できます。実際のオンライン対戦には影響しません。</p>
+<h2>練習モード</h2>
+<p class="note">1台で商品説明・チーム編成を確認できます。実際のオンライン対戦には影響しません。</p>
 <label for="practiceCapacity">参加人数</label>
 <select id="practiceCapacity">
 <option value="4">4人（2チーム）</option>
@@ -104,7 +114,9 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <option value="9">9人（4チーム）</option>
 <option value="10">10人（5チーム）</option>
 </select>
-<button id="practiceShuffle" class="primary">ランダム編成</button>
+<button id="practiceShuffle" class="primary">編成・出品順をシャッフル</button>
+<div id="practiceProduct" aria-live="polite"></div>
+<button id="practiceNext">次の商品</button>
 <label for="practiceView">確認するプレイヤー</label>
 <select id="practiceView"></select>
 <div id="practiceRole"></div>
@@ -114,7 +126,7 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 
 <div id="status" role="status">● サーバー接続中...</div>
 <p id="message" role="alert"></p>
-<div class="version">Version 0.0.5</div>
+<div class="version">Version 0.0.6</div>
 </main>
 
 <script type="module">
@@ -122,8 +134,10 @@ const $ = id => document.getElementById(id);
 let db, uid, api, online=false, busy=false, mode="create";
 let currentCode="", room=null, unsubscribe=null;
 const capacities=[4,5,6,7,8,9,10];
-const lobbyPath="lobbiesV3/";
-const sessionKey="liarAuction.room.v3";
+const lobbyPath="lobbiesV4/";
+const sessionKey="liarAuction.room.v4";
+const LOT_COUNT=10;
+const PRODUCT_CATALOG={"i01":{"title":"金色の懐中時計","category":"時計","icon":"⌚","description":"金色のケースには細かな模様が刻まれ、蓋を開けると機械式の文字盤が現れます。"},"i02":{"title":"銀色の懐中時計","category":"時計","icon":"⌚","description":"飾り気のない銀色の外装で、文字盤の端には小さな欠けがあります。"},"i03":{"title":"青い装飾壺","category":"陶磁器","icon":"🏺","description":"深い青色の釉薬と優雅な曲線が印象的です。底には窯印のような模様があります。"},"i04":{"title":"白い小皿","category":"陶磁器","icon":"🍽️","description":"白地に控えめな花模様が描かれ、縁には小さな欠けがあります。"},"i05":{"title":"赤い石の指輪","category":"宝飾品","icon":"💍","description":"赤い石を中心に、光を反射する細かな装飾が取り囲んでいます。"},"i06":{"title":"くすんだ指輪","category":"宝飾品","icon":"💍","description":"少しくすんだ色合いで、石のない簡素なデザインです。内側には刻印があります。"},"i07":{"title":"風景画の額","category":"美術品","icon":"🖼️","description":"額に収められた山の風景。画面の右下には手書きの署名があります。"},"i08":{"title":"小さな抽象画","category":"美術品","icon":"🖼️","description":"淡い色の線が交差した小さな作品で、裏面には制作年月が記されています。"},"i09":{"title":"革風表紙の本","category":"書籍","icon":"📕","description":"革風の表紙には金色の文字が並び、ページは少し黄ばんでいます。"},"i10":{"title":"薄い冊子","category":"書籍","icon":"📖","description":"表紙に題名と小さな挿絵があり、数ページに手書きの書き込みが残っています。"},"i11":{"title":"羽根飾りの万年筆","category":"文房具","icon":"🖋️","description":"飾りのある軸と光沢のあるペン先が特徴で、専用の箱に入っています。"},"i12":{"title":"黒い万年筆","category":"文房具","icon":"🖋️","description":"黒い軸に細い金色の帯がついており、クリップには小さな刻印があります。"},"i13":{"title":"木箱入りのレコード","category":"音楽","icon":"💿","description":"専用の木箱と光沢のある盤。ラベルに曲名と製作元が印刷されています。"},"i14":{"title":"紙袋入りのレコード","category":"音楽","icon":"💿","description":"無地の紙袋に入った盤で、ラベルには短い手書きの番号があります。"},"i15":{"title":"真鍮色の小箱","category":"雑貨","icon":"🗃️","description":"外面に植物の模様があり、蓋を開けると内側に布が貼られています。"},"i16":{"title":"木目の小箱","category":"雑貨","icon":"🗃️","description":"木目が美しく、内部には浅い仕切りが設けられています。蓋の裏に文字があります。"},"i17":{"title":"青いガラス瓶","category":"装飾品","icon":"⚗️","description":"青く透き通る瓶で、表面の気泡と厚みの違いが光に照らされます。"},"i18":{"title":"透明なガラス瓶","category":"装飾品","icon":"⚗️","description":"透明で単純な形の瓶。底には小さな数字と凹凸があります。"},"i19":{"title":"星形のブローチ","category":"宝飾品","icon":"⭐","description":"星形の飾りに複数の透明な石が並び、裏に留め具があります。"},"i20":{"title":"琥珀色のペンダント","category":"宝飾品","icon":"📿","description":"半透明の石の中に小さな粒が見え、金具の一部が変色しています。"},"i21":{"title":"大きな望遠鏡","category":"科学器具","icon":"🔭","description":"金色の筒と三脚が特徴で、筒が伸縮する仕組みになっています。"},"i22":{"title":"小さな方位磁針","category":"科学器具","icon":"🧭","description":"金属の薄いケースに方位が刻まれ、針は滑らかに動きます。"},"i23":{"title":"陶器風の鳥の置物","category":"工芸品","icon":"🐦","description":"色鮮やかな羽模様と滑らかな表面を持つ、手のひらサイズの置物です。"},"i24":{"title":"黒い鳥の置物","category":"工芸品","icon":"🐦","description":"黒色の表面に小さな傷があり、羽の形が一つずつ彫られています。"},"i25":{"title":"記念メダル","category":"収集品","icon":"🏅","description":"光沢のある表面に年号と人物の横顔が刻まれています。"},"i26":{"title":"古い遊戯札","category":"収集品","icon":"🃏","description":"角が丸くなった札の束。いくつかの札に同じ印が押されています。"},"i27":{"title":"銀色の小さな鈴","category":"雑貨","icon":"🔔","description":"手に持つと澄んだ音が響きます。外側に植物の模様が彫られています。"},"i28":{"title":"赤い布の人形","category":"工芸品","icon":"🧸","description":"赤い布の衣装を着ており、片方の袖に小さな縫い直しがあります。"},"i29":{"title":"小さな木製楽器","category":"音楽","icon":"🎻","description":"木目の目立つ小型楽器で、弦は取り外されています。内側に製作者の印があります。"},"i30":{"title":"陶製の青いランプ","category":"装飾品","icon":"🪔","description":"青い陶製の台座と模様入りの覆いを持ち、点灯すると柔らかな光が広がります。"}};
 function teamPlan(n){
   const teams=Math.floor(n/2), triples=n%2;
   return {teams,pairs:teams-triples,triples};
@@ -137,6 +151,14 @@ function randomInt(max){
   do{crypto.getRandomValues(values)}while(values[0]>=limit);
   return values[0]%max;
 }
+function makeDeck(){
+  const ids=Object.keys(PRODUCT_CATALOG);
+  for(let i=ids.length-1;i>0;i--){
+    const j=randomInt(i+1);
+    [ids[i],ids[j]]=[ids[j],ids[i]];
+  }
+  return Object.fromEntries(ids.slice(0,LOT_COUNT).map((id,i)=>["l"+i,id]));
+}
 function makeSession(slotKeys,n){
   if(!capacities.includes(n)||slotKeys.length!==n||new Set(slotKeys).size!==n)throw new Error("参加者がそろっていません。");
   const shuffled=[...slotKeys];
@@ -144,7 +166,7 @@ function makeSession(slotKeys,n){
     const j=randomInt(i+1);
     [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
   }
-  const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot]))};
+  const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot])),lots:makeDeck(),currentLot:0};
   if(n%2)result.extraTeam=randomInt(Math.floor(n/2));
   return result;
 }
@@ -166,6 +188,23 @@ function addText(parent,tag,text,cls){
   e.textContent=text;
   parent.append(e);
   return e;
+}
+function currentProduct(session){
+  if(session?.state!=="started"||!Number.isInteger(session.currentLot)||session.currentLot<0||session.currentLot>=LOT_COUNT)return null;
+  const id=session.lots?.["l"+session.currentLot];
+  return PRODUCT_CATALOG[id]||null;
+}
+function renderProductPanel(container,session){
+  container.replaceChildren();
+  const item=currentProduct(session);
+  if(!item){addText(container,"p","商品データを取得できません。","note");return}
+  const card=document.createElement("div");card.className="product-card";container.append(card);
+  addText(card,"div","LOT "+String(session.currentLot+1).padStart(2,"0")+" / "+LOT_COUNT,"product-lot");
+  const visual=addText(card,"div",item.icon,"product-visual");visual.setAttribute("aria-hidden","true");
+  addText(card,"h3",item.title);
+  addText(card,"div",item.category,"product-category");
+  addText(card,"p",item.description,"product-description");
+  addText(card,"div","🔒 本当の価値：非公開","product-secret");
 }
 function renderTeamRows(container,r,entries,selfSlot){
   for(const entry of entries){
@@ -192,6 +231,9 @@ function renderRolePanel(container,r,selfSlot){
 let practiceRoom=null;
 function practiceRender(){
   if(!practiceRoom)return;
+  renderProductPanel($("practiceProduct"),practiceRoom.session);
+  $("practiceNext").disabled=practiceRoom.session.currentLot>=LOT_COUNT-1;
+  $("practiceNext").textContent=$("practiceNext").disabled?"全"+LOT_COUNT+"商品確認完了":"次の商品";
   renderRolePanel($("practiceRole"),practiceRoom,$("practiceView").value);
   const all=$("practiceAll");all.replaceChildren();
   addText(all,"h3","全チームの編成（テスト専用）","team-heading");
@@ -246,6 +288,8 @@ function updateButtons(){
   $("back").disabled=busy;
   $("start").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="waiting"&&members(room).length===room.maxPlayers);
   $("reset").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started");
+  $("advanceLot").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started"&&room.session.currentLot<LOT_COUNT-1);
+  $("advanceLot").textContent=room?.session?.state==="started"&&room.session.currentLot>=LOT_COUNT-1?"全商品確認完了":"次の商品（テスト用）";
   $("leave").disabled=!ready;
 }
 function endRoom(text=""){
@@ -258,9 +302,12 @@ function renderLobby(){
   const started=room.session?.state==="started";
   $("waitingContent").hidden=started;
   $("rolePanel").hidden=!started;
+  $("productPanel").hidden=!started;
+  $("advanceLot").hidden=!started||!host;
   if(started){
+    renderProductPanel($("productPanel"),room.session);
     renderRolePanel($("rolePanel"),room,mine(room)?.[0]);
-    addText($("rolePanel"),"p","チーム編成完了。商品・鑑定・入札は今後実装します。","note");
+    addText($("rolePanel"),"p","商品は全員共通です。鑑定と入札機能は今後実装します。","note");
     if(!full)addText($("rolePanel"),"p","退出した参加者がいます。ホストは待機に戻して再編成できます。","note");
   }
   $("roomCode").textContent=currentCode;
@@ -339,11 +386,16 @@ $("capacity").onchange=updateCapacityPlan;
 $("openCreate").onclick=()=>showSetup("create");
 $("openJoin").onclick=()=>showSetup("join");
 $("back").onclick=()=>{show("home");message()};
-$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。商品の説明は自動表示。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。\nチーム専用チャットで情報を共有。\n最後に商品の合計価値が最も高いチームが勝利。");
+$("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。1試合10商品（試作設定）の説明を自動表示します。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。\nチーム専用チャットで情報を共有。\n最後に商品の合計価値が最も高いチームが勝利。");
 $("practice").onclick=()=>{message();show("practiceScreen");practiceShuffle()};
 $("practiceCapacity").onchange=practiceShuffle;
 $("practiceShuffle").onclick=practiceShuffle;
 $("practiceView").onchange=practiceRender;
+$("practiceNext").onclick=()=>{
+  if(!practiceRoom||practiceRoom.session.currentLot>=LOT_COUNT-1)return;
+  practiceRoom.session.currentLot++;
+  practiceRender();
+};
 $("practiceBack").onclick=()=>{practiceRoom=null;show("home");message()};
 $("setupForm").onsubmit=e=>{
   e.preventDefault();
@@ -366,6 +418,10 @@ $("start").onclick=()=>action(async()=>{
   if(room?.hostUid!==uid||room.session?.state!=="waiting"||members(room).length!==room.maxPlayers)return;
   const session=makeSession(members(room).map(([slot])=>slot),room.maxPlayers);
   await api.set(api.ref(db,lobbyPath+currentCode+"/session"),session);
+});
+$("advanceLot").onclick=()=>action(async()=>{
+  if(room?.hostUid!==uid||room.session?.state!=="started"||room.session.currentLot>=LOT_COUNT-1)return;
+  await api.set(api.ref(db,lobbyPath+currentCode+"/session/currentLot"),room.session.currentLot+1);
 });
 $("reset").onclick=()=>action(async()=>{
   if(room?.hostUid!==uid||room.session?.state!=="started")return;
