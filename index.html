@@ -22,6 +22,15 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 #status{margin-top:24px;font-size:14px;color:#eab308}
 #message{color:#f87171;overflow-wrap:anywhere;min-height:20px;font-size:13px}
 .version{color:#888;font-size:12px;margin-top:12px}
+.role-badge{border:1px solid #b99a59;background:#1f2025;border-radius:14px;padding:20px 14px;margin:16px 0;text-align:left}
+.role-badge h3{font-size:25px;margin:8px 0;color:#e9d4a3}
+.team-label{font-size:13px;color:#d9b96e;font-weight:bold;letter-spacing:.5px}
+.hint-count{font-size:15px;color:#e9d4a3;margin-top:14px}
+.team-heading{margin:24px 0 8px;font-size:16px;color:#e9d4a3;text-align:left}
+.appraiser{color:#a6d6ff!important}.bidder{color:#edcc85!important}
+.note{font-size:13px;color:#b9b9b9;line-height:1.55}
+#practiceView{margin-bottom:8px}
+
 </style>
 </head>
 <body>
@@ -70,18 +79,42 @@ label{display:block;text-align:left;font-size:14px;color:#e9d4a3;margin-top:18px
 <p class="muted">ルームコード</p>
 <div class="code" id="roomCode"></div>
 <button id="copyCode">コードをコピー</button>
+<div id="waitingContent">
 <h3 id="count">参加者</h3>
 <p id="teamPlan" class="muted"></p>
 <div id="playerList"></div>
 <p id="lobbyState" class="muted"></p>
+</div>
+<div id="rolePanel" hidden aria-live="polite"></div>
 <button id="start" class="primary" hidden disabled>ゲーム開始</button>
 <button id="reset" hidden>待機に戻す</button>
 <button id="leave">ルームから退出</button>
 </section>
 
+<section id="practiceScreen" hidden>
+<h2>チーム編成テスト</h2>
+<p class="note">1人で役割とヒント回数を確認できます。実際のオンライン対戦には影響しません。</p>
+<label for="practiceCapacity">参加人数</label>
+<select id="practiceCapacity">
+<option value="4">4人（2チーム）</option>
+<option value="5">5人（2チーム）</option>
+<option value="6">6人（3チーム）</option>
+<option value="7">7人（3チーム）</option>
+<option value="8">8人（4チーム）</option>
+<option value="9">9人（4チーム）</option>
+<option value="10">10人（5チーム）</option>
+</select>
+<button id="practiceShuffle" class="primary">ランダム編成</button>
+<label for="practiceView">確認するプレイヤー</label>
+<select id="practiceView"></select>
+<div id="practiceRole"></div>
+<div id="practiceAll"></div>
+<button id="practiceBack">タイトルへ戻る</button>
+</section>
+
 <div id="status" role="status">● サーバー接続中...</div>
 <p id="message" role="alert"></p>
-<div class="version">Version 0.0.4</div>
+<div class="version">Version 0.0.5</div>
 </main>
 
 <script type="module">
@@ -89,8 +122,8 @@ const $ = id => document.getElementById(id);
 let db, uid, api, online=false, busy=false, mode="create";
 let currentCode="", room=null, unsubscribe=null;
 const capacities=[4,5,6,7,8,9,10];
-const lobbyPath="lobbiesV2/";
-const sessionKey="liarAuction.room.v2";
+const lobbyPath="lobbiesV3/";
+const sessionKey="liarAuction.room.v3";
 function teamPlan(n){
   const teams=Math.floor(n/2), triples=n%2;
   return {teams,pairs:teams-triples,triples};
@@ -99,6 +132,90 @@ function teamText(n){
   const {teams,pairs,triples}=teamPlan(n);
   return teams+"チーム：2人チーム × "+pairs+(triples?" ／ 3人チーム × "+triples:"");
 }
+function randomInt(max){
+  const limit=2**32-(2**32%max), values=new Uint32Array(1);
+  do{crypto.getRandomValues(values)}while(values[0]>=limit);
+  return values[0]%max;
+}
+function makeSession(slotKeys,n){
+  if(!capacities.includes(n)||slotKeys.length!==n||new Set(slotKeys).size!==n)throw new Error("参加者がそろっていません。");
+  const shuffled=[...slotKeys];
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=randomInt(i+1);
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  const result={state:"started",order:Object.fromEntries(shuffled.map((slot,i)=>["p"+i,slot]))};
+  if(n%2)result.extraTeam=randomInt(Math.floor(n/2));
+  return result;
+}
+function decodeRoles(r){
+  const n=r.maxPlayers, teams=Math.floor(n/2);
+  if(r.session?.state!=="started"||!capacities.includes(n))return [];
+  return Array.from({length:n},(_,i)=>{
+    const extra=i>=teams*2, team=extra?r.session.extraTeam:Math.floor(i/2);
+    const role=!extra&&i%2===0?"bidder":"appraiser";
+    const hints=role==="bidder"?0:(n%2&&team===r.session.extraTeam?1:2);
+    return {slot:r.session.order?.["p"+i],team,role,hints};
+  });
+}
+function teamLabel(team){return "チーム "+String.fromCharCode(65+team)}
+function roleLabel(role){return role==="bidder"?"競売者":"鑑定者"}
+function addText(parent,tag,text,cls){
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  e.textContent=text;
+  parent.append(e);
+  return e;
+}
+function renderTeamRows(container,r,entries,selfSlot){
+  for(const entry of entries){
+    const player=r.slots?.[entry.slot], row=document.createElement("div");
+    row.className="card";container.append(row);
+    addText(row,"span",(player?.name||"退出済み")+(entry.slot===selfSlot?"（自分）":""));
+    const label=roleLabel(entry.role)+(entry.role==="appraiser"?"・"+entry.hints+"ヒント":"");
+    addText(row,"span",label,entry.role);
+  }
+}
+function renderRolePanel(container,r,selfSlot){
+  container.replaceChildren();
+  const roles=decodeRoles(r), me=roles.find(x=>x.slot===selfSlot);
+  if(!me){addText(container,"p","役割情報が取得できません。ホストに確認してください。","note");return}
+  const group=roles.filter(x=>x.team===me.team);
+  const badge=document.createElement("div");badge.className="role-badge";container.append(badge);
+  addText(badge,"div",teamLabel(me.team)+" ／ "+group.length+"人チーム","team-label");
+  addText(badge,"h3",roleLabel(me.role),me.role);
+  addText(badge,"p",me.role==="bidder"?"チームの情報を元に入札を担当します。":"商品情報を調べ、競売者に指示を送ります。","note");
+  addText(badge,"div",me.role==="bidder"?"ヒント取得：なし":"1商品につき "+me.hints+"個のヒントを取得可能","hint-count");
+  addText(container,"h3","チームメンバー","team-heading");
+  renderTeamRows(container,r,group,selfSlot);
+}
+let practiceRoom=null;
+function practiceRender(){
+  if(!practiceRoom)return;
+  renderRolePanel($("practiceRole"),practiceRoom,$("practiceView").value);
+  const all=$("practiceAll");all.replaceChildren();
+  addText(all,"h3","全チームの編成（テスト専用）","team-heading");
+  const roles=decodeRoles(practiceRoom);
+  for(let t=0;t<Math.floor(practiceRoom.maxPlayers/2);t++){
+    const group=roles.filter(x=>x.team===t);
+    addText(all,"h4",teamLabel(t)+"（"+group.length+"人・計"+group.reduce((sum,x)=>sum+x.hints,0)+"ヒント）","team-heading");
+    renderTeamRows(all,practiceRoom,group,$("practiceView").value);
+  }
+}
+function practiceShuffle(){
+  const n=Number($("practiceCapacity").value);
+  if(!capacities.includes(n))return;
+  const slots=Object.fromEntries(Array.from({length:n},(_,i)=>["s"+i,{uid:"demo"+i,name:i===0?"自分":"練習プレイヤー"+i}]));
+  practiceRoom={maxPlayers:n,slots,session:makeSession(Object.keys(slots),n)};
+  const select=$("practiceView"), previous=select.value;
+  select.replaceChildren();
+  for(const [slot,player] of Object.entries(slots)){
+    const option=document.createElement("option");option.value=slot;option.textContent=player.name;
+    select.append(option);
+  }
+  if(slots[previous])select.value=previous;
+  practiceRender();
+}
 function updateCapacityPlan(){
   $("capacityPlan").textContent=teamText(Number($("capacity").value));
 }
@@ -106,7 +223,7 @@ const saved=key=>{try{return localStorage.getItem(key)||""}catch{return ""}};
 function save(key,value){try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
 function message(text=""){$("message").textContent=text}
 function show(screen){
-  for(const id of ["home","setup","lobby"]) $(id).hidden=id!==screen;
+  for(const id of ["home","setup","lobby","practiceScreen"]) $(id).hidden=id!==screen;
 }
 function status(text,color){$("status").textContent="● "+text;$("status").style.color=color}
 function showSetup(next){
@@ -124,10 +241,11 @@ function updateButtons(){
   const ready=Boolean(uid&&online&&!busy);
   $("openCreate").disabled=!ready;
   $("openJoin").disabled=!ready;
+  $("practice").disabled=busy;
   $("submit").disabled=!ready;
   $("back").disabled=busy;
-  $("start").disabled=!(ready&&room?.hostUid===uid&&room.state==="waiting"&&members(room).length===room.maxPlayers);
-  $("reset").disabled=!(ready&&room?.hostUid===uid&&room.state==="started");
+  $("start").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="waiting"&&members(room).length===room.maxPlayers);
+  $("reset").disabled=!(ready&&room?.hostUid===uid&&room.session?.state==="started");
   $("leave").disabled=!ready;
 }
 function endRoom(text=""){
@@ -137,7 +255,14 @@ function endRoom(text=""){
 function renderLobby(){
   const host=room.hostUid===uid;
   const full=members(room).length===room.maxPlayers;
-  const started=room.state==="started";
+  const started=room.session?.state==="started";
+  $("waitingContent").hidden=started;
+  $("rolePanel").hidden=!started;
+  if(started){
+    renderRolePanel($("rolePanel"),room,mine(room)?.[0]);
+    addText($("rolePanel"),"p","チーム編成完了。商品・鑑定・入札は今後実装します。","note");
+    if(!full)addText($("rolePanel"),"p","退出した参加者がいます。ホストは待機に戻して再編成できます。","note");
+  }
   $("roomCode").textContent=currentCode;
   $("count").textContent="参加者 "+members(room).length+" / "+room.maxPlayers+"人";
   $("teamPlan").textContent=teamText(room.maxPlayers);
@@ -151,7 +276,7 @@ function renderLobby(){
     tag.textContent=i===0?"ホスト（参加者）":p?"参加済み":"";
     row.append(name,tag);list.append(row);
   }
-  $("lobbyState").textContent=started?"開始確認完了！ 次のSTEPでチーム編成・役割を配布します。":full?"全員そろいました。":"あと "+(room.maxPlayers-members(room).length)+"人";
+  $("lobbyState").textContent=started?"チーム編成完了":full?"全員そろいました。":"あと "+(room.maxPlayers-members(room).length)+"人";
   $("start").hidden=!host||started;
   $("reset").hidden=!host||!started;
   $("leave").textContent=host?"ルームを閉じる":"ルームから退出";
@@ -180,7 +305,7 @@ async function createRoom(name,maxPlayers){
     const code=randomCode(), target=api.ref(db,lobbyPath+code);
     const result=await api.runTransaction(target,old=>{
       if(old!==null)return;
-      return {hostUid:uid,maxPlayers,state:"waiting",slots:{s0:{uid,name}}};
+      return {hostUid:uid,maxPlayers,session:{state:"waiting"},slots:{s0:{uid,name}}};
     },{applyLocally:false});
     if(result.committed){enterRoom(code);return}
   }
@@ -193,7 +318,7 @@ async function joinRoom(name,code){
     const r=(await api.get(target)).val();
     if(!r)throw new Error("ルームが見つかりません。");
     if(mine(r)){enterRoom(code);return}
-    if(r.state!=="waiting")throw new Error("このルームは開始済みです。");
+    if(r.session?.state!=="waiting")throw new Error("このルームは開始済みです。");
     const index=Array.from({length:r.maxPlayers-1},(_,i)=>i+1).find(i=>!r.slots?.["s"+i]);
     if(index===undefined)throw new Error("満員です。");
     try{
@@ -203,7 +328,7 @@ async function joinRoom(name,code){
       const latest=(await api.get(target)).val();
       if(latest&&mine(latest)){enterRoom(code);return}
       if(!latest)throw new Error("ルームが閉じられました。");
-      if(latest.state!=="waiting")throw new Error("このルームは開始済みです。");
+      if(latest.session?.state!=="waiting")throw new Error("このルームは開始済みです。");
       if(err.code!=="PERMISSION_DENIED"&&err.code!=="permission_denied")throw err;
       if(!latest.slots?.["s"+index])throw err;
     }
@@ -215,7 +340,11 @@ $("openCreate").onclick=()=>showSetup("create");
 $("openJoin").onclick=()=>showSetup("join");
 $("back").onclick=()=>{show("home");message()};
 $("rules").onclick=()=>alert("4〜10人で遊びます。\nゲームマスター不要。商品の説明は自動表示。\n偶数人数は全チーム2人。奇数人数は1チームのみ3人。\n各チームに競売者1人。\n鑑定者が1人ならヒント2個、2人なら各1個。\n競売者はチームの指示を受けて入札。\nチーム専用チャットで情報を共有。\n最後に商品の合計価値が最も高いチームが勝利。");
-$("practice").onclick=()=>alert("練習モードは今後実装します。");
+$("practice").onclick=()=>{message();show("practiceScreen");practiceShuffle()};
+$("practiceCapacity").onchange=practiceShuffle;
+$("practiceShuffle").onclick=practiceShuffle;
+$("practiceView").onchange=practiceRender;
+$("practiceBack").onclick=()=>{practiceRoom=null;show("home");message()};
 $("setupForm").onsubmit=e=>{
   e.preventDefault();
   action(async()=>{
@@ -234,12 +363,14 @@ $("copyCode").onclick=async()=>{
   catch{alert("ルームコード："+currentCode)}
 };
 $("start").onclick=()=>action(async()=>{
-  if(room?.hostUid!==uid||members(room).length!==room.maxPlayers)return;
-  await api.set(api.ref(db,lobbyPath+currentCode+"/state"),"started");
+  if(room?.hostUid!==uid||room.session?.state!=="waiting"||members(room).length!==room.maxPlayers)return;
+  const session=makeSession(members(room).map(([slot])=>slot),room.maxPlayers);
+  await api.set(api.ref(db,lobbyPath+currentCode+"/session"),session);
 });
 $("reset").onclick=()=>action(async()=>{
-  if(room?.hostUid!==uid)return;
-  await api.set(api.ref(db,lobbyPath+currentCode+"/state"),"waiting");
+  if(room?.hostUid!==uid||room.session?.state!=="started")return;
+  if(!confirm("役割を解除して待機に戻しますか？"))return;
+  await api.set(api.ref(db,lobbyPath+currentCode+"/session"),{state:"waiting"});
 });
 $("leave").onclick=()=>action(async()=>{
   if(!room)return;
